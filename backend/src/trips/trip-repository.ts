@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { pool } from "../db.ts";
 import { toParcel, type Parcel, type ParcelRow } from "../parcels/parcel-repository.ts";
 import type { CreateTripInput } from "./trip-schema.ts";
@@ -137,34 +138,36 @@ export async function findCurrentTripForDriver(driverId: string): Promise<Trip |
     return row ? toTrip(row) : null;
 }
 
+/** Adds parcels to a trip inside a transaction the caller has already started. */
+export async function addParcelsToTrip(client: PoolClient, tripId: string, parcelIds: string[]) {
+     const unique = [...new Set(parcelIds)];
+
+    // FOR UPDATE locks the trip row, so a departure cannot slip in half-way through.
+    const trip = await client.query<{ status: TripStatus }>(
+        "SELECT status FROM trips WHERE id = $1 FOR UPDATE",
+        [tripId]
+    );
+
+    if(!trip.rows[0]) throw new TripNotFondError();
+    if(trip.rows[0].status !== "PLANNED"){
+        throw new TripStateError("Parcels can only be added before the trip departs")
+    }
+
+     const updated = await client.query(
+        `UPDATE parcels SET trip_id = $1
+        WHERE id = ANY($2::uuid[]) AND status = 'REGISTERED' AND trip_id IS NULL`,
+        [tripId, unique]
+    );
+
+    if(updated.rowCount !== unique.length) throw new ParcelsNotAvailableError();
+}
+
 /** Adds parcels to a trip that has not left yet. All or nothing: if any parcel cannot be added, none are. */
 export async function assignParcels(tripId: string, parcelIds: string[]): Promise<void> {
-    const unique = [...new Set(parcelIds)];
-
-    const client = await pool.connect();
-
+    const client = await pool.connect()
     try {
         await client.query("BEGIN");
-
-        // FOR UPDATE locks the trip row, so a departure cannot slip in half-way through.
-        const trip = await client.query<{ status: TripStatus }>(
-            "SELECT status FROM trips WHERE id = $1 FOR UPDATE",
-            [tripId]
-        );
-
-        if(!trip.rows[0]) throw new TripNotFondError();
-        if(trip.rows[0].status !== "PLANNED"){
-            throw new TripStateError("Parcels can only be added before the trip departs")
-        }
-
-        const updated = await client.query(
-            `UPDATE parcels SET trip_id = $1
-            WHERE id = ANY($2::uuid[]) AND status = 'REGISTERED' AND trip_id IS NULL`,
-            [tripId, unique]
-        );
-
-        if(updated.rowCount !== unique.length) throw new ParcelsNotAvailableError();
-
+        await addParcelsToTrip(client, tripId, parcelIds)
         await client.query("COMMIT")
     } catch (error) {
         await client.query("ROLLBACK");

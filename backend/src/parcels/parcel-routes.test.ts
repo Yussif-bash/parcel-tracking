@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pool } from "../db.ts";
-import { sessionCookieForTest, startTestServer } from "../test-helper.ts";
+import { sessionCookieForTest, startTestServer, loginAs } from "../test-helper.ts";
+import { createTrip, departTrip } from "../trips/trip-repository.ts";
 
 let closeServer: () => void;
 let baseUrl: string;
@@ -113,5 +114,41 @@ describe("access control", () => {
     const driverCookie = await sessionCookieForTest("DRIVER");
     expect((await get(driverCookie)).status).toBe(403);
     expect((await post(validParcel, driverCookie)).status).toBe(403);
+  });
+});
+
+describe("registering onto a vehicle", () => {
+  async function loadingTrip() {
+    const driver = await loginAs("DRIVER");
+    return createTrip({
+      driverId: driver.userId,
+      vehicleNumber: "GR-1234-22",
+      destination: "Kumasi",
+    });
+  }
+
+  it("puts the new parcel on the chosen loading vehicle", async () => {
+    const trip = await loadingTrip();
+
+    const response = await post({ ...validParcel, tripId: trip.id });
+
+    expect(response.status).toBe(201);
+    expect((await response.json()).tripId).toBe(trip.id);
+  });
+
+  it("returns 400 on the vehicle field when it has already left, and saves nothing", async () => {
+    const trip = await loadingTrip();
+    await departTrip(trip.id);
+
+    const response = await post({ ...validParcel, tripId: trip.id });
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).details[0].field).toBe("tripId");
+    expect(await (await get()).json()).toEqual([]);
+  });
+
+  it("returns 400 when the vehicle id is not valid", async () => {
+    const response = await post({ ...validParcel, tripId: "banana" });
+    expect(response.status).toBe(400);
   });
 });

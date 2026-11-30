@@ -3,6 +3,7 @@ import { app } from "./app.ts";
 import { createSession } from "./auth/session-repository.ts";
 import { createUser } from "./users/user-repository.ts";
 import type { UserRole } from "./users/users-schema.ts";
+import { randomInt } from "node:crypto";
 
 /** Starts the app on a free port for a test file. Call `close()` when the tests finish. */
 export async function startTestServer() {
@@ -22,13 +23,10 @@ export async function startTestServer() {
     }
 }
 
-let phoneCounter = 0;
-
 export async function loginAs(role: UserRole): Promise<{userId: string, cookie: string}>{
-    phoneCounter += 1;
     const user = await createUser({
         name: `Test ${role}`,
-        phone: `+23320000${String(phoneCounter).padStart(4, "0")}`,
+        phone: `+23320000${String(randomInt(0, 10_000_000)).padStart(7, "0")}`,
         role
     }, "unused-hash");
 

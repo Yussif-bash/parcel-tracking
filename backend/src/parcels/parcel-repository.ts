@@ -46,9 +46,9 @@ export function toParcel(row: ParcelRow): Parcel {
 }
 
 const UNIQUE_VIOLATION ="23505"
-const MAX_LIMIT = 5
+export const MAX_LIMIT = 5
 
-function isTrackingCodeClash(err: unknown): boolean{
+export function isTrackingCodeClash(err: unknown): boolean{
     return(
         typeof err === "object" &&
         err !== null &&
@@ -59,23 +59,26 @@ function isTrackingCodeClash(err: unknown): boolean{
     )
 }
 
+export const INSERT_PARCEL_SQL = `INSERT INTO parcels 
+(tracking_code, sender_name, sender_phone, receiver_name, receiver_phone, description)
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING *`;
+
+export function insertParcelsValues(input: CreateParcelInput): string[]{
+    return [
+        generateTrackingCode(),
+        input.senderName,
+        input.senderPhone,
+        input.receiverName,
+        input.receiverPhone,
+        input.description
+    ]
+}
+
 export async function createParcel(input: CreateParcelInput): Promise<Parcel>{
     for (let attempt = 1; attempt <= MAX_LIMIT; attempt++){
         try {
-            const result = await pool.query<ParcelRow>(
-            ` INSERT INTO parcels (tracking_code, sender_name, sender_phone, receiver_name, receiver_phone, description)
-            VALUES( $1, $2, $3, $4, $5, $6)
-            RETURNING * `,
-
-            [
-                generateTrackingCode(),
-                input.senderName,
-                input.senderPhone,
-                input.receiverName,
-                input.receiverPhone,
-                input.description,
-            ]
-        );
+            const result = await pool.query<ParcelRow>(INSERT_PARCEL_SQL, insertParcelsValues(input)        );
         return toParcel(result.rows[0]!)
         } catch (error) {
             if(!isTrackingCodeClash(error) || attempt === MAX_LIMIT) throw error

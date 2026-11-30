@@ -1,12 +1,8 @@
-import { Suspense } from "react";
 import { redirect } from "next/navigation";
-
-import { listParcels, type Parcel } from "@/lib/parcels";
 import { requireUser } from "@/lib/session";
-
-import { ParcelList } from "./parcel-list";
 import { RegisterParcelForm } from "./register-parcel-form";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TripList } from "../trips/trip-list";
+import { listDrivers, listTrips } from "@/lib/trips";
 
 
 
@@ -15,11 +11,19 @@ export default async function ParcelsPage() {
 
   if (user.role === "DRIVER") redirect("/");
 
+    const [trips, drivers] = await Promise.all([listTrips(), listDrivers()]);
+  
   // Start fetching parcels without blocking the page render.
 
   return (
     <>
       <section className="mt-4">
+        <div className="my-3">
+          {trips.length === 0 && (
+            <button>Create Trip</button>
+          )}
+          <TripList trips={trips} ></TripList>
+        </div>
         <h2 className="mb-3 text-lg font-medium text-ocean-800">
           Register a parcel
         </h2>

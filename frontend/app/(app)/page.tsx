@@ -38,9 +38,9 @@ async function TodayParcelCount({ parcelsPromise }: { parcelsPromise: Promise<Pa
 function greet(): string{
   const hours = new Date().getHours();
 
-  if(hours > 0 && hours === 12){
+  if(hours > 0 && hours <= 12){
     return "Morning"
-  }else if(hours > 12 && hours === 17){
+  }else if(hours > 12 && hours <= 17){
     return "Afternoon"
   }else{
     return "Evening"

@@ -11,4 +11,8 @@ export const createParcelSchema = z.object({
     description: descriptionSchema
 })
 
+export const registerParcelSchema = createParcelSchema.extend({
+    tripId: z.uuid({error: "Choose a vehicle"}).optional(),
+})
+
 export type CreateParcelInput = z.infer<typeof createParcelSchema>

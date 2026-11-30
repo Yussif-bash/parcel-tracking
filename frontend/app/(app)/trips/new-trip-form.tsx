@@ -114,6 +114,7 @@ export function NewTripForm({ drivers }: { drivers: Driver[] }) {
             id="vehicleNumber"
             name="vehicleNumber"
             type="text"
+            placeholder="Enter Vehicle Number"
             aria-invalid={error("vehicleNumber") ? true : undefined}
             aria-describedby={error("vehicleNumber") ? "vehicleNumber-error" : undefined}
             className={`${inputClass} h-10 uppercase`}
@@ -133,6 +134,7 @@ export function NewTripForm({ drivers }: { drivers: Driver[] }) {
             id="destination"
             name="destination"
             type="text"
+            placeholder="Enter Destination"
             aria-invalid={error("destination") ? true : undefined}
             aria-describedby={error("destination") ? "destination-error" : undefined}
             className={`${inputClass} h-10`}

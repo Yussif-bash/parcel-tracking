@@ -72,7 +72,7 @@ export async function createUser(input:CreateUserInput, passwordHash: string): P
             `,
             [input.name, input.phone, passwordHash, input.role]
         )
-
+        
         return toUser(result.rows[0]!)
     } catch (error) {
         if(isPhoneClash(error)) throw new PhoneInUseError();
