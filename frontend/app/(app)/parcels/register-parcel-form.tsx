@@ -1,107 +1,119 @@
-"use client"
+"use client";
 
-import {CircleCheck, CircleAlert} from "lucide-react";
+import { CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import React, { useState, type FormEvent} from "react";
+import { useState, type FormEvent } from "react";
 import { firstMessagePerField, inputClass, type FieldErrors } from "@/lib/forms";
+import type { Driver, Trip } from "@/lib/trips";
+import { NewTripDialog } from "./new-trip-dialog";
+import { NO_VEHICLE, TripPicker } from "./trip-picker";
 
-type Registered = {trackingCode: string, receiverName: string};
-
+type Registered = { trackingCode: string; receiverName: string; vehicle: string | null };
 
 const fields = [
-    {name: "senderName", label: "Sender Name", type: "text"},
-    {name: "senderPhone", label: "Sender Phone", type: "tel"},
-    {name: "receiverName", label: "Receiver Name", type: "text"},
-    {name: "receiverPhone", label: "Receiver Phone", type: "tel"},
-] as const
+  { name: "senderName", label: "Sender Name", type: "text" },
+  { name: "senderPhone", label: "Sender Phone", type: "tel" },
+  { name: "receiverName", label: "Receiver Name", type: "text" },
+  { name: "receiverPhone", label: "Receiver Phone", type: "tel" },
+] as const;
 
-export function RegisterParcelForm() {
-    const router = useRouter()
-    const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-    const [formError, setFormError] = useState<string | null>(null);
-    const [submitting, setSubmitting] = useState(false);
-    const [registered, setRegistered] = useState<Registered | null>(null);
-    const [isValid, setIsValid] = useState(false);
+type Props = { loadingTrips: Trip[]; drivers: Driver[] };
 
+export function RegisterParcelForm({ loadingTrips, drivers }: Props) {
+  const router = useRouter();
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [registered, setRegistered] = useState<Registered | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [tripDialogOpen, setTripDialogOpen] = useState(false);
 
-    function handleFormChange(event: React.FormEvent<HTMLFormElement>){
-      setIsValid(event.currentTarget.checkValidity())
-    }
+  // A choice only counts while that vehicle is still in the loading list.
+  const selection =
+    selected === NO_VEHICLE || loadingTrips.some((trip) => trip.id === selected) ? selected : null;
+  const chosenTrip = loadingTrips.find((trip) => trip.id === selection);
 
-    
-async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     setFieldErrors({});
-    setSubmitting(true);
     setFormError(null);
     setRegistered(null);
 
-    const form = event.currentTarget
+    if (loadingTrips.length > 0 && selection === null) {
+      setFieldErrors({ tripId: "Choose the vehicle this parcel goes on, or No vehicle yet" });
+      return;
+    }
+
+    setSubmitting(true);
 
     try {
-        const response = await fetch("/api/parcels", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      // "vehicle" is only the radio group's own name. The real value is the chosen trip.
+      const { vehicle: _vehicle, ...details } = Object.fromEntries(new FormData(form));
+      const response = await fetch("/api/parcels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(chosenTrip ? { ...details, tripId: chosenTrip.id } : details),
+      });
+
+      if (response.status === 401) {
+        router.push("/login");
+        router.refresh();
+        return;
+      }
+
+      if (response.status === 201) {
+        const parcel = await response.json();
+        setRegistered({
+          trackingCode: parcel.trackingCode,
+          receiverName: parcel.receiverName,
+          vehicle: chosenTrip ? `${chosenTrip.destination} · ${chosenTrip.vehicleNumber}` : null,
         });
+        form.reset();
+        setSelected(null);
+        router.refresh();
+        return;
+      }
 
-        if(response.status === 401){
-            router.push("/login");
-            router.refresh();
-            return;
-        }
+      const body = await response.json().catch(() => null);
+      const errors = response.status === 400 ? firstMessagePerField(body?.details) : {};
 
-        if(response.status === 201){
-            const parcel = await response.json();
-            setRegistered({trackingCode: parcel.trackingCode, receiverName: parcel.receiverName});
-            form.reset();
-            router.refresh();
-            return;
-        }        
-
-        const body = await response.json().catch(() => null);
-        const errors = response.status === 400 ? firstMessagePerField(body?.details) : {};
-
-        if(Object.keys(errors).length > 0){
-            setFieldErrors(errors);
-        }else if(response.status === 403){
-            setFormError("You don't have permission to register parcels.")
-        }else{
-            setFormError("Something went wrong. Please try again.")
-        }
-    } catch (error) {
-        console.error("Parcel creation failed:", error);
-        setFormError("Could not reach the server. Check your connection and try again.");
-         
+      if (Object.keys(errors).length > 0) {
+        setFieldErrors(errors);
+        if (errors.tripId) router.refresh();
+      } else if (response.status === 403) {
+        setFormError("You don't have permission to register parcels.");
+      } else {
+        setFormError("Something went wrong. Please try again.");
+      }
+    } catch {
+      setFormError("Could not reach the server. Check your connection and try again.");
     } finally {
-        setSubmitting(false);
+      setSubmitting(false);
     }
-}
+  }
 
-
-   return (
+  return (
     <div className="space-y-4">
       {registered && (
         <div role="status" className="rounded-xl border border-ocean-600 bg-ocean-50 p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-ocean-800">
             <CircleCheck aria-hidden className="size-[18px]" />
             Parcel registered for {registered.receiverName}
+            {registered.vehicle ? ` on ${registered.vehicle}` : ""}
           </p>
           <p className="mt-2 text-xs text-fog-700">Tracking code</p>
           <p className="font-mono text-2xl font-medium tracking-wider text-ocean-800">
             {registered.trackingCode}
           </p>
-          <p className="mt-1 text-sm text-fog-700">Write this code on the receipt.</p>
+          <p className="mt-1 text-sm text-ocean-800">Write this code on the receipt.</p>
         </div>
       )}
 
       <form
         onSubmit={handleSubmit}
-        onChange={handleFormChange}
         noValidate
-        className="space-y-4 rounded-xl border border-fog-200 bg-fog-100 p-5"
+        className="space-y-4 rounded-xl border border-fog-200 bg-white p-5"
       >
         {formError && (
           <div
@@ -113,6 +125,14 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
           </div>
         )}
 
+        <TripPicker
+          trips={loadingTrips}
+          selected={selection}
+          onSelect={setSelected}
+          onAddTrip={() => setTripDialogOpen(true)}
+          error={fieldErrors.tripId}
+        />
+
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map(({ name, label, type }) => (
             <div key={name}>
@@ -123,8 +143,6 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
                 id={name}
                 name={name}
                 type={type}
-                required
-                placeholder={`Enter ${label}`}
                 inputMode={type === "tel" ? "tel" : undefined}
                 aria-invalid={fieldErrors[name] ? true : undefined}
                 aria-describedby={fieldErrors[name] ? `${name}-error` : undefined}
@@ -147,12 +165,10 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
             id="description"
             name="description"
             rows={3}
-            required
             maxLength={300}
             aria-invalid={fieldErrors.description ? true : undefined}
             aria-describedby={fieldErrors.description ? "description-error" : undefined}
             className={`${inputClass} py-2`}
-            placeholder="Enter a description"
           />
           {fieldErrors.description && (
             <p id="description-error" className="mt-1 text-xs text-coral-700">
@@ -163,12 +179,20 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
 
         <button
           type="submit"
-          disabled={!isValid || submitting}
+          disabled={submitting}
           className="h-11 w-full rounded-lg bg-coral-600 px-5 font-medium text-white hover:bg-coral-700 disabled:opacity-60"
         >
           {submitting ? "Registering…" : "Register parcel"}
         </button>
       </form>
+
+      {/* Outside the <form>: a form inside a form is not allowed, and its events would bubble up. */}
+      <NewTripDialog
+        drivers={drivers}
+        open={tripDialogOpen}
+        onClose={() => setTripDialogOpen(false)}
+        onCreated={(trip) => setSelected(trip.id)}
+      />
     </div>
   );
 }

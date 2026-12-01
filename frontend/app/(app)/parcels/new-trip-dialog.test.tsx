@@ -1,10 +1,12 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NewTripForm } from "./new-trip-form";
+import { NewTripDialog } from "./new-trip-dialog";
 
 const push = vi.fn();
 const refresh = vi.fn();
+const onClose = vi.fn();
+const onCreated = vi.fn();
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
@@ -25,18 +27,29 @@ function reply(status: number, body: unknown) {
   fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
 }
 
-describe("NewTripForm", () => {
-  it("sends the chosen driver, vehicle and destination, then refreshes the page", async () => {
-    reply(201, { id: "trip-1" });
-    render(<NewTripForm drivers={drivers} />);
+function renderDialog(list = drivers) {
+  render(<NewTripDialog drivers={list} open onClose={onClose} onCreated={onCreated} />);
+}
+
+const submitButton = () => screen.getByRole("button", { name: "Create trip", hidden: true });
+
+describe("NewTripDialog", () => {
+  it("creates the trip, tells the parent, refreshes the page and closes", async () => {
+    reply(201, { id: "trip-1", destination: "Kumasi" });
+    renderDialog();
 
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText("Driver"), "driver-1");
     await user.type(screen.getByLabelText("Vehicle number"), "GR-1234-22");
     await user.type(screen.getByLabelText("Destination"), "Kumasi");
-    await user.click(screen.getByRole("button", { name: "Create trip" }));
+    await user.click(submitButton());
 
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "trip-1" })),
+    );
+    expect(refresh).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+
     const [url, options] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/api/trips");
     expect(JSON.parse(options.body)).toEqual({
@@ -53,18 +66,18 @@ describe("NewTripForm", () => {
         { field: "destination", message: "Destination is required" },
       ],
     });
-    render(<NewTripForm drivers={drivers} />);
+    renderDialog();
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Create trip" }));
+    await userEvent.setup().click(submitButton());
 
-    expect(await screen.findByText("Choose a driver", { selector: "p" })).toBeTruthy();
-    expect(screen.getByText("Destination is required")).toBeTruthy();
+    expect(await screen.findByText("Destination is required")).toBeTruthy();
     expect(screen.getByLabelText("Driver").getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByLabelText("Vehicle number").getAttribute("aria-invalid")).toBeNull();
+    expect(onCreated).not.toHaveBeenCalled();
   });
 
   it("explains when there are no drivers, instead of showing the form", () => {
-    render(<NewTripForm drivers={[]} />);
+    renderDialog([]);
 
     expect(screen.getByText(/no drivers yet/i)).toBeTruthy();
     expect(screen.queryByLabelText("Vehicle number")).toBeNull();

@@ -20,7 +20,7 @@ export type TripDetails = Trip & {parcels: Parcel[]};
 export type Driver = {id: string; name: string; phone: string};
 
 
-export const listTrips = () => backendGet<Trip[]>("/trips");
+export const listTrips = (statuses?: TripStatus[]) => backendGet<Trip[]>(statuses ? `/trips?status=${statuses.join(",")}` : "/trips");
 export const listDrivers = () => backendGet<Driver[]>("/drivers");
 export const getTrip = (id: string) => backendGet<TripDetails>(`/trips/${id}`);
 

@@ -10,6 +10,8 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 const fetchMock = vi.fn();
 
+const drivers = [{ id: "driver-1", name: "Kwame Driver", phone: "+233200000001" }];
+
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
 });
@@ -37,7 +39,7 @@ async function fillAndSubmit() {
 describe("RegisterParcelForm", () => {
   it("sends the details, shows the tracking code, and clears the form", async () => {
     reply(201, { trackingCode: "PT-K7M2X9", receiverName: "Kojo Boateng" });
-    render(<RegisterParcelForm />);
+    render(<RegisterParcelForm loadingTrips={[]} drivers={[]}/>);
     await fillAndSubmit();
 
     expect((await screen.findByRole("status")).textContent).toContain("PT-K7M2X9");
@@ -64,7 +66,7 @@ describe("RegisterParcelForm", () => {
         { field: "description", message: "Description is required" },
       ],
     });
-    render(<RegisterParcelForm />);
+    render(<RegisterParcelForm  loadingTrips={[]} drivers={[]}/>);
     await fillAndSubmit();
 
     expect(await screen.findByText("Enter a phone number like 0241234567")).toBeTruthy();
@@ -78,7 +80,7 @@ describe("RegisterParcelForm", () => {
     reply(400, {
       details: [{ field: "senderPhone", message: "Enter a phone number like 0241234567" }],
     });
-    render(<RegisterParcelForm />);
+    render(<RegisterParcelForm loadingTrips={[]} drivers={[]}/>);
     await fillAndSubmit();
 
     await screen.findByText("Enter a phone number like 0241234567");
@@ -87,7 +89,7 @@ describe("RegisterParcelForm", () => {
 
   it("sends the person to the login page when the session has ended", async () => {
     reply(401, { error: "Please log in" });
-    render(<RegisterParcelForm />);
+    render(<RegisterParcelForm loadingTrips={[]} drivers={[]}/>);
     await fillAndSubmit();
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
@@ -95,9 +97,80 @@ describe("RegisterParcelForm", () => {
 
   it("explains when the server cannot be reached", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
-    render(<RegisterParcelForm />);
+    render(<RegisterParcelForm loadingTrips={[]} drivers={[]}/>);
     await fillAndSubmit();
 
     expect((await screen.findByRole("alert")).textContent).toContain("Could not reach the server");
+  });
+});
+
+const loadingTrips = [
+  {
+    id: "trip-1",
+    driverId: "driver-1",
+    driverName: "Kwame Driver",
+    vehicleNumber: "GR-1234-22",
+    destination: "Kumasi",
+    status: "PLANNED" as const,
+    createdAt: "2026-11-28T08:00:00.000Z",
+    departedAt: null,
+    arrivedAt: null,
+    parcelCount: 2,
+  },
+];
+
+async function fillDetails() {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Sender Name"), "Ama Mensah");
+  await user.type(screen.getByLabelText("Sender Phone"), "0241234567");
+  await user.type(screen.getByLabelText("Receiver Name"), "Kojo Boateng");
+  await user.type(screen.getByLabelText("Receiver Phone"), "0201234567");
+  await user.type(screen.getByLabelText("Description"), "Box of books");
+  return user;
+}
+
+describe("RegisterParcelForm with loading vehicles", () => {
+  it("shows the loading vehicles and makes the cashier choose one", async () => {
+    render(<RegisterParcelForm loadingTrips={loadingTrips} drivers={[]} />);
+    const user = await fillDetails();
+
+    expect(screen.getByRole("radio", { name: /Kumasi/ })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Register parcel" }));
+
+    expect(await screen.findByText(/Choose the vehicle this parcel goes on/)).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("sends the chosen vehicle with the parcel and says where it went", async () => {
+    reply(201, { trackingCode: "PT-K7M2X9", receiverName: "Kojo Boateng" });
+    render(<RegisterParcelForm loadingTrips={loadingTrips} drivers={[]} />);
+    const user = await fillDetails();
+
+    await user.click(screen.getByRole("radio", { name: /Kumasi/ }));
+    await user.click(screen.getByRole("button", { name: "Register parcel" }));
+
+    expect((await screen.findByRole("status")).textContent).toContain("Kumasi · GR-1234-22");
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).tripId).toBe("trip-1");
+  });
+
+  it("registers without a vehicle when No vehicle yet is chosen", async () => {
+    reply(201, { trackingCode: "PT-K7M2X9", receiverName: "Kojo Boateng" });
+    render(<RegisterParcelForm loadingTrips={loadingTrips} drivers={[]} />);
+    const user = await fillDetails();
+
+    await user.click(screen.getByRole("radio", { name: /No vehicle yet/ }));
+    await user.click(screen.getByRole("button", { name: "Register parcel" }));
+
+    await screen.findByRole("status");
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body)).not.toHaveProperty("tripId");
+  });
+
+  it("offers to create a trip when no vehicle is loading", async () => {
+    render(<RegisterParcelForm loadingTrips={[]} drivers={drivers} />);
+
+    expect(screen.getByText("No vehicle is loading")).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Create a trip" }));
+
+    expect(screen.getByLabelText("Vehicle number")).toBeTruthy();
   });
 });
