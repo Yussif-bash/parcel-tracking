@@ -76,19 +76,40 @@ export class ParcelsNotAvailableError extends Error {
     }
 }
 
+export class AlreadyLoadingError extends Error {
+  constructor() {
+    super("A vehicle is already loading for this driver");
+  }
+}
+
+function isLoadingClash(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "23505" &&
+    "constraint" in error &&
+    error.constraint === "trips_one_loading_per_driver"
+  );
+}
+
 export async function createTrip(input: CreateTripInput): Promise<Trip> {
-      // The SELECT only produces a row for an active user whose role is DRIVER, so anyone else is refused.
-    const result = await pool.query<{id: string}>(
-        `INSERT INTO trips (driver_id, vehicle_number, destination)
-        SELECT id, $2, $3 FROM users WHERE id = $1 AND role = 'DRIVER'
-        AND active 
-        RETURNING id`,
-        [input.driverId, input.vehicleNumber, input.destination]
+  try {
+    // The SELECT only produces a row for an active user whose role is DRIVER, so anyone else is refused.
+    const result = await pool.query<{ id: string }>(
+      `INSERT INTO trips (driver_id, vehicle_number, destination)
+       SELECT id, $2, $3 FROM users WHERE id = $1 AND role = 'DRIVER' AND active
+       RETURNING id`,
+      [input.driverId, input.vehicleNumber, input.destination],
     );
 
     const row = result.rows[0];
-    if(!row) throw new DriverNotFoundError();
+    if (!row) throw new DriverNotFoundError();
     return (await findTrip(row.id))!;
+  } catch (error) {
+    if (isLoadingClash(error)) throw new AlreadyLoadingError();
+    throw error;
+  }
 }
 
 export async function findTrip(id: string): Promise<Trip | null> {
@@ -136,6 +157,16 @@ export async function findCurrentTripForDriver(driverId: string): Promise<Trip |
 
     const row = result.rows[0];
     return row ? toTrip(row) : null;
+}
+
+/** The vehicle a driver is loading right now, if any. */
+export async function findLoadingTripForDriver(driverId: string): Promise<Trip | null> {
+  const result = await pool.query<TripRow>(
+    `${TRIP_SELECT} WHERE t.driver_id = $1 AND t.status = 'PLANNED' LIMIT 1`,
+    [driverId],
+  );
+  const row = result.rows[0];
+  return row ? toTrip(row) : null;
 }
 
 /** Adds parcels to a trip inside a transaction the caller has already started. */

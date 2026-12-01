@@ -15,7 +15,8 @@ import {
      findTrip,
      getTripDetails,
      listTrips,
-     unassignParcel
+     unassignParcel,
+     AlreadyLoadingError
     } from "./trip-repository.ts";
 
     import { assignParcelsSchema, createTripSchema } from "./trip-schema.ts";
@@ -61,8 +62,13 @@ import {
         res.json(await listTrips(statuses))
     });
 
-    tripRoutes.post("/", staff, async(req, res) => {
-        const result = createTripSchema.safeParse(req.body);
+    tripRoutes.post("/", anyRole, async(req, res) => {
+        const user = req.user!;
+
+        // A driver can only start loading their own vehicle, whatever the request says.
+        const body = user.role === "DRIVER" ? {...req.body, driverId: user.id} : req.body;
+
+        const result = createTripSchema.safeParse(body);
 
         if(!result.success){
             sendValidationError(res, result.error, "Invalid trip");
@@ -72,6 +78,10 @@ import {
         try {
             res.status(201).json(await createTrip(result.data));
         } catch (error) {
+            if (error instanceof AlreadyLoadingError) {
+                res.status(409).json({ error: error.message });
+                return;
+            }
             if(error instanceof DriverNotFoundError){
                 res.status(400).json({
                     error: "Invalid trip",

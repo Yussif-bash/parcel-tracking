@@ -15,7 +15,7 @@ app.get("/health", (_req, res) => {
     res.status(200).json({status: "Ok"})
 });
 
-app.use("/parcels", requireLogin, requireRole("CASHIER"), parcelRoutes);
+app.use("/parcels", requireLogin, parcelRoutes);
 app.use("/trips", requireLogin, tripRoutes);
 app.use("/drivers", requireLogin, requireRole("ADMIN", "CASHIER", "OWNER"), driverRoutes)
 app.use("/auth", authRoutes)

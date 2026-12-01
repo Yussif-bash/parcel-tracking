@@ -14,7 +14,8 @@ import {
     findCurrentTripForDriver,
     getTripDetails,
     listTrips,
-    unassignParcel
+    unassignParcel,
+    AlreadyLoadingError
  } from "./trip-repository.ts";
 
 
@@ -78,6 +79,14 @@ import {
 
         await pool.query("UPDATE users set active = false WHERE id = $1", [driverId]);
         await expect(createTrip(tripInput())).rejects.toThrow(DriverNotFoundError)
+    });
+
+    it("allows only one loading trip per driver at a time", async () => {
+        const first = await createTrip(tripInput());
+        await expect(createTrip(tripInput())).rejects.toThrow(AlreadyLoadingError);
+
+        await departTrip(first.id);
+        await expect(createTrip(tripInput())).resolves.toBeTruthy();
     });
  });
 
@@ -168,8 +177,14 @@ import {
 
  describe("listTrips aand findCurrentTripForDriver", () => {
     it("list newest first and can filter by status", async() => {
+        const otherDriver = await createUser({
+            name: "Other Driver",
+            phone: "+233200000003",
+            role: "DRIVER",
+        }, "hash-value");
+
         const first = await createTrip({...tripInput(), destination: "Accra"});
-        const second = await createTrip({...tripInput(), destination: "Tamale"});
+        const second = await createTrip({...tripInput(), driverId: otherDriver.id, destination: "Tamale"});
 
         await departTrip(first.id);
 

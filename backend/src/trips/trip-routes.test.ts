@@ -44,8 +44,9 @@ const tripBody = () => ({
   destination: "Kumasi",
 });
 
-async function newTrip(): Promise<{ id: string }> {
-  return (await call("POST", "/trips", cashier, tripBody())).json();
+async function newTrip(forDriver?: string): Promise<{ id: string }> {
+  const driverId = forDriver ?? (await loginAs("DRIVER")).userId;
+  return (await call("POST", "/trips", cashier, { ...tripBody(), driverId })).json();
 }
 
 function newParcel() {
@@ -65,7 +66,6 @@ describe("access", () => {
 
   it("keeps drivers out of the staff routes", async () => {
     expect((await call("GET", "/trips", driver.cookie)).status).toBe(403);
-    expect((await call("POST", "/trips", driver.cookie, tripBody())).status).toBe(403);
     expect((await call("GET", "/drivers", driver.cookie)).status).toBe(403);
   });
 });
@@ -167,21 +167,21 @@ describe("departing and arriving", () => {
   });
 
   it("lets a driver depart their own trip, once", async () => {
-    const trip = await newTrip();
+    const trip = await newTrip(driver.userId);
 
     expect((await call("POST", `/trips/${trip.id}/depart`, driver.cookie)).status).toBe(200);
     expect((await call("POST", `/trips/${trip.id}/depart`, driver.cookie)).status).toBe(409);
   });
 
   it("treats another driver's trip as not found", async () => {
-    const trip = await newTrip();
+    const trip = await newTrip(driver.userId);
     const otherDriver = await loginAs("DRIVER");
 
     expect((await call("POST", `/trips/${trip.id}/depart`, otherDriver.cookie)).status).toBe(404);
   });
 
   it("lets the driver arrive after departing", async () => {
-    const trip = await newTrip();
+    const trip = await newTrip(driver.userId);
     await call("POST", `/trips/${trip.id}/depart`, driver.cookie);
 
     const response = await call("POST", `/trips/${trip.id}/arrive`, driver.cookie);
@@ -190,7 +190,7 @@ describe("departing and arriving", () => {
   });
 
   it("refuses to arrive before departing", async () => {
-    const trip = await newTrip();
+    const trip = await newTrip(driver.userId);
     expect((await call("POST", `/trips/${trip.id}/arrive`, driver.cookie)).status).toBe(409);
   });
 });
@@ -199,7 +199,7 @@ describe("GET /trips/mine", () => {
   it("returns the driver's current trip, or null when there is none", async () => {
     expect(await (await call("GET", "/trips/mine", driver.cookie)).json()).toBeNull();
 
-    const trip = await newTrip();
+    const trip = await newTrip(driver.userId);
     expect((await (await call("GET", "/trips/mine", driver.cookie)).json()).id).toBe(trip.id);
   });
 
@@ -215,5 +215,38 @@ describe("GET /drivers", () => {
 
     const drivers = await response.json();
     expect(drivers.map((entry: { id: string }) => entry.id)).toEqual([driver.userId]);
+  });
+});
+
+describe("a driver starting to load", () => {
+  it("creates their own trip without naming a driver", async () => {
+    const response = await call("POST", "/trips", driver.cookie, {
+      vehicleNumber: "gr-77",
+      destination: "Accra",
+    });
+    expect(response.status).toBe(201);
+
+    const trip = await response.json();
+    expect(trip.driverId).toBe(driver.userId);
+    expect(trip.status).toBe("PLANNED");
+  });
+
+  it("cannot start a trip for another driver", async () => {
+    const other = await loginAs("DRIVER");
+    const response = await call("POST", "/trips", driver.cookie, {
+      driverId: other.userId,
+      vehicleNumber: "GR-77",
+      destination: "Accra",
+    });
+    expect((await response.json()).driverId).toBe(driver.userId);
+  });
+
+  it("returns 409 when the driver is already loading", async () => {
+    await newTrip(driver.userId);
+    const response = await call("POST", "/trips", driver.cookie, {
+      vehicleNumber: "GR-77",
+      destination: "Accra",
+    });
+    expect(response.status).toBe(409);
   });
 });

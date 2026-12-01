@@ -109,12 +109,6 @@ describe("access control", () => {
   it("returns 401 for a session token that does not exist", async () => {
     expect((await get("session=not-a-real-token")).status).toBe(401);
   });
-
-  it("returns 403 for a role that may not use parcels", async () => {
-    const driverCookie = await sessionCookieForTest("DRIVER");
-    expect((await get(driverCookie)).status).toBe(403);
-    expect((await post(validParcel, driverCookie)).status).toBe(403);
-  });
 });
 
 describe("registering onto a vehicle", () => {
@@ -150,5 +144,58 @@ describe("registering onto a vehicle", () => {
   it("returns 400 when the vehicle id is not valid", async () => {
     const response = await post({ ...validParcel, tripId: "banana" });
     expect(response.status).toBe(400);
+  });
+});
+
+describe("as a driver", () => {
+  async function loadingDriver() {
+    const driver = await loginAs("DRIVER");
+    const trip = await createTrip({
+      driverId: driver.userId,
+      vehicleNumber: "GR-1234-22",
+      destination: "Kumasi",
+    });
+    return { ...driver, trip };
+  }
+
+  it("registers a parcel onto their own loading vehicle", async () => {
+    const driver = await loadingDriver();
+
+    const response = await post(validParcel, driver.cookie);
+
+    expect(response.status).toBe(201);
+    const parcel = await response.json();
+    expect(parcel.tripId).toBe(driver.trip.id);
+    expect(parcel.registeredBy).toBe(driver.userId);
+  });
+
+  it("has to start loading first", async () => {
+    const driver = await loginAs("DRIVER");
+
+    const response = await post(validParcel, driver.cookie);
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).details[0].field).toBe("tripId");
+  });
+
+  it("cannot put a parcel on another driver's vehicle", async () => {
+    const mine = await loadingDriver();
+    const other = await loadingDriver();
+
+    const response = await post({ ...validParcel, tripId: other.trip.id }, mine.cookie);
+
+    expect((await response.json()).tripId).toBe(mine.trip.id);
+  });
+
+  it("only sees parcels on their own trip or registered by them", async () => {
+    const mine = await loadingDriver();
+    const other = await loadingDriver();
+    await post({ ...validParcel, receiverName: "Mine" }, mine.cookie);
+    await post({ ...validParcel, receiverName: "Theirs" }, other.cookie);
+    await post({ ...validParcel, receiverName: "Counter" });
+
+    const seen = await (await get(mine.cookie)).json();
+
+    expect(seen.map((parcel: { receiverName: string }) => parcel.receiverName)).toEqual(["Mine"]);
   });
 });

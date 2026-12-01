@@ -67,6 +67,8 @@ export function NewTripDialog({ drivers, open, onClose, onCreated }: Props) {
 
       if (Object.keys(errors).length > 0) {
         setFieldErrors(errors);
+      } else if (response.status === 409) {
+        setFormError(body?.error ?? "That driver is already loading a vehicle.");
       } else {
         setFormError("Something went wrong. Please try again.");
       }

@@ -12,13 +12,13 @@ import {
 
 import type { CreateParcelInput } from "./parcel-schema.ts";
 
-export async function registerParcel(input: CreateParcelInput, tripId: string): Promise<Parcel> {
+export async function registerParcel(input: CreateParcelInput, tripId: string,  registeredBy?: string,): Promise<Parcel> {
     for (let attempt = 1; attempt <= MAX_LIMIT; attempt++){
         const client = await pool.connect();
 
         try {
             await client.query("BEGIN");
-            const inserted = await client.query<ParcelRow>(INSERT_PARCEL_SQL, insertParcelsValues(input));
+            const inserted = await client.query<ParcelRow>(INSERT_PARCEL_SQL, insertParcelsValues(input, registeredBy));
             const row = inserted.rows[0]!;
             await addParcelsToTrip(client, tripId, [row.id]);
             await client.query("COMMIT");
