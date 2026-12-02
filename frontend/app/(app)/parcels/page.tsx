@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { listParcels } from "@/lib/parcels";
 import { requireUser } from "@/lib/session";
 import { listDrivers, listTrips } from "@/lib/trips";
-import { ParcelList } from "./parcel-list";
+import { ParcelList } from "./list/parcel-list";
 import { RegisterParcelForm } from "./register-parcel-form";
 
 export default async function ParcelsPage() {
@@ -23,11 +23,6 @@ export default async function ParcelsPage() {
       <section className="mt-6">
         <h2 className="mb-3 text-lg font-medium text-ocean-800">Register a parcel</h2>
         <RegisterParcelForm loadingTrips={loadingTrips} drivers={drivers} />
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-medium text-ocean-800">Recent parcels</h2>
-        <ParcelList parcels={parcels} />
       </section>
     </>
   );

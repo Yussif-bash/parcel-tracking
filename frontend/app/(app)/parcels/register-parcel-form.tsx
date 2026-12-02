@@ -17,9 +17,9 @@ const fields = [
   { name: "receiverPhone", label: "Receiver Phone", type: "tel" },
 ] as const;
 
-type Props = { loadingTrips: Trip[]; drivers: Driver[] };
+type Props = { loadingTrips: Trip[]; drivers: Driver[]; ownTrip?: Trip };
 
-export function RegisterParcelForm({ loadingTrips, drivers }: Props) {
+export function RegisterParcelForm({ loadingTrips, drivers, ownTrip }: Props) {
   const router = useRouter();
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function RegisterParcelForm({ loadingTrips, drivers }: Props) {
   // A choice only counts while that vehicle is still in the loading list.
   const selection =
     selected === NO_VEHICLE || loadingTrips.some((trip) => trip.id === selected) ? selected : null;
-  const chosenTrip = loadingTrips.find((trip) => trip.id === selection);
+  const chosenTrip = ownTrip ?? loadingTrips.find((trip) => trip.id === selection);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,7 +40,7 @@ export function RegisterParcelForm({ loadingTrips, drivers }: Props) {
     setFormError(null);
     setRegistered(null);
 
-    if (loadingTrips.length > 0 && selection === null) {
+    if (!ownTrip && loadingTrips.length > 0 && selection === null) {
       setFieldErrors({ tripId: "Choose the vehicle this parcel goes on, or No vehicle yet" });
       return;
     }
@@ -125,13 +125,15 @@ export function RegisterParcelForm({ loadingTrips, drivers }: Props) {
           </div>
         )}
 
-        <TripPicker
+        {!ownTrip && (
+           <TripPicker
           trips={loadingTrips}
           selected={selection}
           onSelect={setSelected}
           onAddTrip={() => setTripDialogOpen(true)}
           error={fieldErrors.tripId}
         />
+        )}
 
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map(({ name, label, type }) => (
@@ -187,12 +189,14 @@ export function RegisterParcelForm({ loadingTrips, drivers }: Props) {
       </form>
 
       {/* Outside the <form>: a form inside a form is not allowed, and its events would bubble up. */}
-      <NewTripDialog
+      {!ownTrip && (
+        <NewTripDialog
         drivers={drivers}
         open={tripDialogOpen}
         onClose={() => setTripDialogOpen(false)}
         onCreated={(trip) => setSelected(trip.id)}
       />
+      )}
     </div>
   );
 }

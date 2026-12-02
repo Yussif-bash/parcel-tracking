@@ -117,8 +117,48 @@ import {
         expect( await unassignParcel(trip.id, parcel.id)).toBe(false);
         expect( (await getTripDetails(trip.id))?.parcelCount).toBe(1);
     });
+
+    it("cannot assign parcels to a nonexistent trip", async() =>{
+        const parcel = await createParcel(parcelInput);
+       await expect( assignParcels(unknwonId, [parcel.id])).rejects.toThrow(TripNotFondError);
+    });
+
+    it("cannot assign parcels to trip that has already departed", async() => {
+        const trip = await createTrip(tripInput());
+        const parcel = await createParcel(parcelInput);
+
+        await departTrip(trip.id);
+        await expect( assignParcels(trip.id, [parcel.id])).rejects.toThrow(TripStateError)
+    });
+
+    it("cannot assign a parcel that is already assigned to another trip", async() => {
+        const otherDriver = await createUser({
+            name: "Other Driver",
+            phone: "+233200000003",
+            role: "DRIVER",
+        }, "hash-value");
+
+        const firstTrip = await createTrip(tripInput());
+        const secondTrip = await createTrip({...tripInput(), driverId: otherDriver.id});
+        const parcel = await createParcel(parcelInput);
+
+        await assignParcels(firstTrip.id, [parcel.id]);
+        await expect( assignParcels(secondTrip.id, [parcel.id])).rejects.toThrow(ParcelsNotAvailableError)
+    })
  });
 
+ describe("unassignParcel", () =>{
+    it("cannot unassign parcels from nonexistent trip", async() => {
+        const parcel = await createParcel(parcelInput);
+        expect(await unassignParcel(unknwonId, parcel.id)).toBe(false);
+    });
+ });
+
+ describe("getTripDetails", () => {
+    it("returns null for nonexistent trip", async() => {
+        expect(await getTripDetails(unknwonId)).toBeNull()
+    })
+ })
 
  describe("departTrip and arriveTrip", () => {
     it("departing moves the trip and its parcels together", async() =>{

@@ -174,3 +174,19 @@ describe("RegisterParcelForm with loading vehicles", () => {
     expect(screen.getByLabelText("Vehicle number")).toBeTruthy();
   });
 });
+
+describe("RegisterParcelForm for a driver", () => {
+  it("has no vehicle picker and registers onto the driver's own trip", async () => {
+    reply(201, { trackingCode: "PT-K7M2X9", receiverName: "Kojo Boateng" });
+    render(<RegisterParcelForm loadingTrips={[]} drivers={[]} ownTrip={loadingTrips[0]} />);
+
+    expect(screen.queryByText("No vehicle is loading")).toBeNull();
+    expect(screen.queryByText("Goes on")).toBeNull();
+
+    const user = await fillDetails();
+    await user.click(screen.getByRole("button", { name: "Register parcel" }));
+
+    expect((await screen.findByRole("status")).textContent).toContain("Kumasi · GR-1234-22");
+    expect(JSON.parse(fetchMock.mock.calls[0]![1].body).tripId).toBe("trip-1");
+  });
+});

@@ -28,7 +28,7 @@ export default async function AppLayout({children}:{children: React.ReactNode}) 
                     </Link>
                     {user.role !== "DRIVER" && (
                     <nav aria-label="Main" className="flex items-center gap-1 text-sm">
-                        <Link href="/parcels" className="rounded-md px-3 py-1.5 text-fog-400 hover:bg-fog-100 hover:text-ocean-800">
+                        <Link href="/parcels/list" className="rounded-md px-3 py-1.5 text-fog-400 hover:bg-fog-100 hover:text-ocean-800">
                         Parcels
                         </Link>
                         <Link href="/trips" className="rounded-md px-3 py-1.5 text-fog-400 hover:bg-fog-100 hover:text-ocean-800">
