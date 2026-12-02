@@ -1,6 +1,6 @@
 import type { Parcel } from "@/lib/parcels";
 import type { Trip } from "@/lib/trips";
-import { ParcelList } from "./parcels/list/parcel-list";
+import { ParcelList } from "./parcels/parcel-list";
 import { RegisterParcelForm } from "./parcels/register-parcel-form";
 import { TripActionButton } from "./trip-action-button";
 import { TripStatusBadge } from "./trips/trip-status-badge";

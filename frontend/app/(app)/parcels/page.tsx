@@ -1,9 +1,17 @@
 import { redirect } from "next/navigation";
-import { listParcels } from "@/lib/parcels";
+import { listParcels, Parcel } from "@/lib/parcels";
 import { requireUser } from "@/lib/session";
 import { listDrivers, listTrips } from "@/lib/trips";
-import { ParcelList } from "./list/parcel-list";
+import { ParcelList } from "./parcel-list";
 import { RegisterParcelForm } from "./register-parcel-form";
+import { Suspense } from "react";
+import { ParcelListSkeleton } from "@/components/parcels/parcel-list-skeleton";
+
+// async function RecentParcels({ parcelsPromise }: { parcelsPromise: Promise<Parcel[]> }) {
+//   const parcels = await parcelsPromise;
+//   return <ParcelList parcels={parcels} />;
+// }
+
 
 export default async function ParcelsPage() {
   const user = await requireUser();
@@ -24,6 +32,16 @@ export default async function ParcelsPage() {
         <h2 className="mb-3 text-lg font-medium text-ocean-800">Register a parcel</h2>
         <RegisterParcelForm loadingTrips={loadingTrips} drivers={drivers} />
       </section>
+
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-medium text-ocean-800">
+              Recent parcels
+          </h2>
+
+          <Suspense fallback={<ParcelListSkeleton count={parcels.length} />}>
+              <ParcelList parcels={parcels} />
+          </Suspense>
+        </section> 
     </>
   );
 }
