@@ -16,12 +16,19 @@
 
   --color-ocean-50: #eaf6f6;
   --color-ocean-100: #cfeaea;
+  --color-ocean-200: #a8d5d5;
+  --color-ocean-300: #78baba;
+  --color-ocean-400: #3e858b;
   --color-ocean-500: #0f5560;
   --color-ocean-600: #0f7c7f;
   --color-ocean-700: #0b6164;
   --color-ocean-800: #0a4c4f;
 
   --color-coral-50: #fff1ef;
+  --color-coral-100: #ffe0dc;
+  --color-coral-200: #ffc5bd;
+  --color-coral-300: #ffa397;
+  --color-coral-400: #ff897b;
   --color-coral-500: #ff6f61;
   --color-coral-600: #ff6a4d;
   --color-coral-700: #b8372c;

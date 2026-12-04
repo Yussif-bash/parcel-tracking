@@ -11,7 +11,9 @@ const onCreated = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 
 const fetchMock = vi.fn();
-const drivers = [{ id: "driver-1", name: "Kwame Driver", phone: "+233200000001" }];
+const drivers = [
+  { id: "driver-1", name: "Kwame Driver", phone: "+233200000001" },
+];
 
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
@@ -24,14 +26,24 @@ afterEach(() => {
 });
 
 function reply(status: number, body: unknown) {
-  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
+  fetchMock.mockResolvedValueOnce(
+    new Response(JSON.stringify(body), { status }),
+  );
 }
 
 function renderDialog(list = drivers) {
-  render(<NewTripDialog drivers={list} open onClose={onClose} onCreated={onCreated} />);
+  render(
+    <NewTripDialog
+      drivers={list}
+      open
+      onClose={onClose}
+      onCreated={onCreated}
+    />,
+  );
 }
 
-const submitButton = () => screen.getByRole("button", { name: "Create trip", hidden: true });
+const submitButton = () =>
+  screen.getByRole("button", { name: "Create trip", hidden: true });
 
 describe("NewTripDialog", () => {
   it("creates the trip, tells the parent, refreshes the page and closes", async () => {
@@ -45,7 +57,9 @@ describe("NewTripDialog", () => {
     await user.click(submitButton());
 
     await waitFor(() =>
-      expect(onCreated).toHaveBeenCalledWith(expect.objectContaining({ id: "trip-1" })),
+      expect(onCreated).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "trip-1" }),
+      ),
     );
     expect(refresh).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
@@ -71,8 +85,12 @@ describe("NewTripDialog", () => {
     await userEvent.setup().click(submitButton());
 
     expect(await screen.findByText("Destination is required")).toBeTruthy();
-    expect(screen.getByLabelText("Driver").getAttribute("aria-invalid")).toBe("true");
-    expect(screen.getByLabelText("Vehicle number").getAttribute("aria-invalid")).toBeNull();
+    expect(screen.getByLabelText("Driver").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
+    expect(
+      screen.getByLabelText("Vehicle number").getAttribute("aria-invalid"),
+    ).toBeNull();
     expect(onCreated).not.toHaveBeenCalled();
   });
 

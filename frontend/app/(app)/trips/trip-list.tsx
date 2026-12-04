@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Trip } from "@/lib/trips";
 import { TripStatusBadge } from "./trip-status-badge";
+import { Eye } from "lucide-react";
 
 const timeFormat = new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
@@ -22,8 +23,7 @@ export function TripList({trips}: {trips: Trip[]}){
     <ul className="divide-y divide-fog-200 overflow-hidden rounded-xl border border-fog-200 bg-white">
       {trips.map((trip) => (
         <li key={trip.id}>
-          <Link
-            href={`/trips/${trip.id}`}
+          <div
             className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-fog-50"
           >
             <div className="min-w-0">
@@ -38,8 +38,12 @@ export function TripList({trips}: {trips: Trip[]}){
               </span>
               <span>{timeFormat.format(new Date(trip.createdAt))}</span>
               <TripStatusBadge status={trip.status} />
+              <Link
+              href={`/trips/${trip.id}`}
+              >
+              <Eye className="text-sm text-coral-600" /></Link>
             </div>
-          </Link>
+          </div>
         </li>
       ))}
     </ul>

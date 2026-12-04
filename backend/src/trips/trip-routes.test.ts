@@ -2,6 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pool } from "../db.ts";
 import { createParcel } from "../parcels/parcel-repository.ts";
 import { loginAs, startTestServer } from "../test-helper.ts";
+import { FakeSmsProvider } from "../notifications/fake-sms-provider.ts";
+import { SmsService } from "../notifications/sms-service.ts";
+import { createApp } from "../app.ts";
+
 
 let baseUrl: string;
 let closeServer: () => void;
@@ -9,15 +13,19 @@ let cashier: string;
 let driver: { userId: string; cookie: string };
 
 const unknownId = "01a20fa1-d727-7b71-a40c-e88ac5d364dd";
+const fakeSmsProvider = new FakeSmsProvider();
+const smsService = new SmsService(fakeSmsProvider);
 
 beforeAll(async () => {
-  const server = await startTestServer();
+  const server = await startTestServer(createApp(smsService));
   baseUrl = server.baseUrl;
   closeServer = server.close;
 });
 
 beforeEach(async () => {
   await pool.query("TRUNCATE parcels, users CASCADE");
+  fakeSmsProvider.messages.length = 0;
+  fakeSmsProvider.shouldFail = false;
   cashier = (await loginAs("CASHIER")).cookie;
   driver = await loginAs("DRIVER");
 });
@@ -193,6 +201,75 @@ describe("departing and arriving", () => {
     const trip = await newTrip(driver.userId);
     expect((await call("POST", `/trips/${trip.id}/arrive`, driver.cookie)).status).toBe(409);
   });
+
+  it("sends departed SMS to both sender and receiver", async () => {
+    const trip = await newTrip();
+    const parcel = await newParcel();
+
+    await call("POST", `/trips/${trip.id}/parcels`, cashier, {
+      parcelIds: [parcel.id],
+    });
+
+    const response = await call("POST", `/trips/${trip.id}/depart`, cashier);
+
+    expect(response.status).toBe(200);
+    expect(fakeSmsProvider.messages).toHaveLength(2);
+
+    expect(fakeSmsProvider.messages).toEqual([
+      {
+        to: parcel.senderPhone,
+        message: expect.stringContaining(parcel.trackingCode),
+      },
+      {
+        to: parcel.receiverPhone,
+        message: expect.stringContaining(parcel.trackingCode),
+      },
+    ]);
+  });
+
+  it("sends arrival SMS to both sender and receiver", async () => {
+      const trip = await newTrip();
+      const parcel = await newParcel();
+
+      await call("POST", `/trips/${trip.id}/parcels`, cashier, {
+          parcelIds: [parcel.id],
+      });
+
+      await call("POST", `/trips/${trip.id}/depart`, cashier);
+
+      const response = await call("POST", `/trips/${trip.id}/arrive`, cashier);
+
+      expect(response.status).toBe(200);
+      expect(fakeSmsProvider.messages).toHaveLength(4);
+
+      expect(fakeSmsProvider.messages[2]).toEqual({
+          to: parcel.senderPhone,
+          message: expect.stringContaining(parcel.trackingCode),
+      });
+
+      expect(fakeSmsProvider.messages[3]).toEqual({
+          to: parcel.receiverPhone,
+          message: expect.stringContaining(parcel.trackingCode),
+      });
+  });
+
+  it("arrives successfully even when SMS delivery fails", async () => {
+    const trip = await newTrip();
+    const parcel = await newParcel();
+
+    await call("POST", `/trips/${trip.id}/parcels`, cashier, {
+        parcelIds: [parcel.id],
+    });
+
+    await call("POST", `/trips/${trip.id}/depart`, cashier);
+
+    fakeSmsProvider.shouldFail = true;
+
+    const response = await call("POST", `/trips/${trip.id}/arrive`, cashier);
+
+    expect(response.status).toBe(200);
+    expect(fakeSmsProvider.messages).toHaveLength(2);
+});
 });
 
 describe("GET /trips/mine", () => {

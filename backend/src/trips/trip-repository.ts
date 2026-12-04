@@ -280,3 +280,14 @@ export function arriveTrip(tripId: string): Promise<void>{
         wrongState: "Only a trip that is on the road can arrive"
     })
 }
+
+export async function getTripParcels(tripId: string): Promise<Parcel[]> {
+    const result = await pool.query<ParcelRow>(
+        `SELECT * FROM parcels
+         WHERE trip_id = $1
+         ORDER BY id`,
+        [tripId]
+    );
+
+    return result.rows.map(toParcel);
+}

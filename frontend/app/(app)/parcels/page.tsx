@@ -39,7 +39,8 @@ export default async function ParcelsPage() {
           </h2>
 
           <Suspense fallback={<ParcelListSkeleton count={parcels.length} />}>
-              <ParcelList parcels={parcels} />
+              <ParcelList parcels={parcels}  
+              />
           </Suspense>
         </section> 
     </>

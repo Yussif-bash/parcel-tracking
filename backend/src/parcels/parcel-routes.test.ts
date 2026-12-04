@@ -2,19 +2,27 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { pool } from "../db.ts";
 import { sessionCookieForTest, startTestServer, loginAs } from "../test-helper.ts";
 import { createTrip, departTrip } from "../trips/trip-repository.ts";
+import { createApp } from "../app.ts";
+import { FakeSmsProvider } from "../notifications/fake-sms-provider.ts";
+import { SmsService } from "../notifications/sms-service.ts";
 
 let closeServer: () => void;
 let baseUrl: string;
 let cookie: string;
 
+const fakeSmsProvider = new FakeSmsProvider();
+const smsService = new SmsService(fakeSmsProvider);
+
 beforeAll(async () => {
-  const server = await startTestServer();
+  const server = await startTestServer(createApp(smsService));
   baseUrl = server.baseUrl;
   closeServer = server.close
 });
 
 beforeEach(async () => {
   await pool.query("TRUNCATE parcels");
+  fakeSmsProvider.messages.length = 0;
+  fakeSmsProvider.shouldFail = false;
   cookie = await sessionCookieForTest("CASHIER")
 });
 
@@ -75,6 +83,35 @@ describe("POST /parcels", () => {
   it("returns 400 when the body is missing", async () => {
     const response = await fetch(`${baseUrl}/parcels`, { method: "POST", headers: {Cookie: cookie}});
     expect(response.status).toBe(400);
+  });
+
+  it("sends registration SMS to both sender and receiver", async () => {
+    const response = await post(validParcel);
+
+    expect(response.status).toBe(201);
+    expect(fakeSmsProvider.messages).toHaveLength(2);
+
+    const parcel = await response.json();
+
+    expect(fakeSmsProvider.messages).toEqual([
+      {
+        to: parcel.senderPhone,
+        message: expect.stringContaining(parcel.trackingCode),
+      },
+      {
+        to: parcel.receiverPhone,
+        message: expect.stringContaining(parcel.trackingCode),
+      },
+    ]);
+  });
+
+  it("creates the parcel even when SMS delivery fails", async () => {
+    fakeSmsProvider.shouldFail = true;
+
+    const response = await post(validParcel);
+
+    expect(response.status).toBe(201);
+    expect(fakeSmsProvider.messages).toHaveLength(0);
   });
 });
 

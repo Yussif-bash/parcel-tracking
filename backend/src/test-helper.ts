@@ -6,8 +6,8 @@ import type { UserRole } from "./users/users-schema.ts";
 import { randomInt } from "node:crypto";
 
 /** Starts the app on a free port for a test file. Call `close()` when the tests finish. */
-export async function startTestServer() {
-    const server = app.listen(0);
+export async function startTestServer(application: typeof app = app) {
+    const server = application.listen(0);
     await new Promise<void>((resolve) => {
         server.once("listening", () => resolve());
     });
