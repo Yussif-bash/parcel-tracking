@@ -18,7 +18,7 @@ const input = {
 };
 
 beforeEach(async () => {
-  await pool.query("TRUNCATE parcels");
+  await pool.query("TRUNCATE parcels, users CASCADE");
 });
 
 afterAll(async () => {
@@ -33,7 +33,9 @@ describe("createParcel", () => {
     expect(parcel.status).toBe("REGISTERED");
     expect(parcel.receiverName).toBe("Kojo Boateng");
 
-    const count = await pool.query<{ n: number }>("SELECT count(*)::int AS n FROM parcels");
+    const count = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM parcels",
+    );
     expect(count.rows[0]!.n).toBe(1);
   });
 
@@ -58,7 +60,10 @@ describe("createParcel", () => {
   });
 
   it("stores special characters as plain text", async () => {
-    const parcel = await createParcel({ ...input, description: "Robert'); DROP TABLE parcels;--" });
+    const parcel = await createParcel({
+      ...input,
+      description: "Robert'); DROP TABLE parcels;--",
+    });
     expect(parcel.description).toBe("Robert'); DROP TABLE parcels;--");
   });
 });

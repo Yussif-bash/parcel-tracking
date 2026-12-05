@@ -1,5 +1,0 @@
-export type NotificationEvent = 
-| "PARCEL_REGISTERED"
-| "PARCEL_DEPARTED"
-| "PARCEL_ARRIVED"
-| "PARCEL_COLLECTED"

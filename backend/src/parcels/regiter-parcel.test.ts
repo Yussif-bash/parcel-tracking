@@ -21,9 +21,23 @@ const input = {
   receiverPhone: "+233201234567",
   description: "Box of books",
 };
+async function notificationsFor(parcelId: string) {
+  const result = await pool.query<{
+    event: string;
+    status: string;
+    to_phone: string;
+    body: string;
+  }>(
+    "SELECT event, status, to_phone, body FROM notifications WHERE parcel_id = $1",
+    [parcelId],
+  );
+  return result.rows;
+}
 
 async function parcelCount(): Promise<number> {
-  const result = await pool.query<{ n: number }>("SELECT count(*)::int AS n FROM parcels");
+  const result = await pool.query<{ n: number }>(
+    "SELECT count(*)::int AS n FROM parcels",
+  );
   return result.rows[0]!.n;
 }
 
@@ -42,7 +56,11 @@ afterAll(async () => {
 
 describe("registerParcel", () => {
   it("saves the parcel and loads it onto the trip in one go", async () => {
-    const trip = await createTrip({ driverId, vehicleNumber: "GR-1234-22", destination: "Kumasi" });
+    const trip = await createTrip({
+      driverId,
+      vehicleNumber: "GR-1234-22",
+      destination: "Kumasi",
+    });
 
     const parcel = await registerParcel(input, trip.id);
 
@@ -52,15 +70,66 @@ describe("registerParcel", () => {
   });
 
   it("saves nothing when the trip has already left", async () => {
-    const trip = await createTrip({ driverId, vehicleNumber: "GR-1234-22", destination: "Kumasi" });
+    const trip = await createTrip({
+      driverId,
+      vehicleNumber: "GR-1234-22",
+      destination: "Kumasi",
+    });
     await departTrip(trip.id);
 
-    await expect(registerParcel(input, trip.id)).rejects.toThrow(TripStateError);
+    await expect(registerParcel(input, trip.id)).rejects.toThrow(
+      TripStateError,
+    );
     expect(await parcelCount()).toBe(0);
   });
 
   it("saves nothing for a trip that does not exist", async () => {
-    await expect(registerParcel(input, unknownId)).rejects.toThrow(TripNotFondError);
+    await expect(registerParcel(input, unknownId)).rejects.toThrow(
+      TripNotFondError,
+    );
     expect(await parcelCount()).toBe(0);
+  });
+
+  it("queues the registered text for the receiver, without the description", async () => {
+    const trip = await createTrip({
+      driverId,
+      vehicleNumber: "GR-1234-22",
+      destination: "Kumasi",
+    });
+
+    const parcel = await registerParcel(input, trip.id);
+
+    const [message] = await notificationsFor(parcel.id);
+    expect(message?.event).toBe("REGISTERED");
+    expect(message?.status).toBe("PENDING");
+    expect(message?.to_phone).toBe("+233201234567");
+    expect(message?.body).toContain(parcel.trackingCode);
+    expect(message?.body).toContain("Ama Mensah");
+    expect(message?.body).not.toContain("Box of books");
+  });
+
+  it("queues nothing when the registration is undone", async () => {
+    const trip = await createTrip({
+      driverId,
+      vehicleNumber: "GR-1234-22",
+      destination: "Kumasi",
+    });
+    await departTrip(trip.id);
+
+    await expect(registerParcel(input, trip.id)).rejects.toThrow(
+      TripStateError,
+    );
+
+    const count = await pool.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM notifications",
+    );
+    expect(count.rows[0]!.n).toBe(0);
+  });
+
+  it("registers a parcel with no vehicle and still queues the text", async () => {
+    const parcel = await registerParcel(input);
+
+    expect(parcel.tripId).toBeNull();
+    expect(await notificationsFor(parcel.id)).toHaveLength(1);
   });
 });
