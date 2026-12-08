@@ -1,50 +1,52 @@
 import type { Parcel } from "@/lib/parcels";
 import type { Trip } from "@/lib/trips";
-import { ParcelList } from "./parcels/parcel-list";
-import { RegisterParcelForm } from "./parcels/register-parcel-form";
-import { TripActionButton } from "./trip-action-button";
-import { TripStatusBadge } from "./trips/trip-status-badge";
+import { DashboardStats } from "@/components/dashboard/dashboard-stats";
+import { CurrentTripCard } from "@/components/dashboard/current-trip-card";
+import { DriverDashboardSidebar } from "@/components/dashboard/driver-dashboard-sidebar";
+import { TripParcelsTable } from "@/components/dashboard/driver-trip-parcels-table";
+import { Package } from "lucide-react";
 
-export function DriverTripPanel({ trip, parcels }: { trip: Trip; parcels: Parcel[] }) {
-  const loading = trip.status === "PLANNED";
-
+export function DriverTripPanel({
+  trip,
+  parcels,
+}: {
+  trip: Trip;
+  parcels: Parcel[];
+}) {
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-fog-200 bg-white p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm text-ocean-500">{loading ? "Loading for" : "On the road to"}</p>
-            <p className="text-2xl font-medium text-ocean-800">{trip.destination}</p>
-            <p className="text-sm text-ocean-500">{trip.vehicleNumber}</p>
+    <>
+      <div className="space-y-5">
+        <DashboardStats parcels={parcels} />
+
+        <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_296px]">
+          <div className="min-w-0 space-y-5">
+            <CurrentTripCard trip={trip} />
+
+            <div className="bg-ocean-100 rounded-md p-3 flex justify-between">
+              <div className="flex gap-3">
+                <div className="flex size-9 items-center justify-center rounded-full bg-ocean-200">
+                  <Package className="size-5 text-ocean-300" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">
+                    Receive parcels while on this trip
+                  </p>
+                  <p className="text-sm">
+                    Use the button to register parcels for this trip
+                  </p>
+                </div>
+              </div>
+              <button className="bg-ocean-800 rounded-md p-2 text-white font-semibold">
+                Register Parcel
+              </button>
+            </div>
+            {/* Parcels on this trip  */}
+            <TripParcelsTable parcels={parcels} />
           </div>
-          <TripStatusBadge status={trip.status} />
+
+          <DriverDashboardSidebar trip={trip} />
         </div>
-
-        <p className="mt-3 text-sm text-ocean-800">
-          {trip.parcelCount} {trip.parcelCount === 1 ? "parcel" : "parcels"} on board
-        </p>
-
-        <div className="mt-4">
-          <TripActionButton
-            key={trip.status}
-            tripId={trip.id}
-            action={loading ? "depart" : "arrive"}
-            parcelCount={trip.parcelCount}
-          />
-        </div>
-      </section>
-
-      {loading && (
-        <section>
-          <h2 className="mb-3 text-lg font-medium text-ocean-800">Receive a parcel</h2>
-          <RegisterParcelForm loadingTrips={[]} drivers={[]} ownTrip={trip} />
-        </section>
-      )}
-
-      <section>
-        <h2 className="mb-3 text-lg font-medium text-ocean-800">On this trip</h2>
-        <ParcelList parcels={parcels} />
-      </section>
-    </div>
+      </div>
+    </>
   );
 }

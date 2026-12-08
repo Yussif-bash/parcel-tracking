@@ -52,7 +52,7 @@ function sendKnownTripError(error: unknown, res: Response): boolean {
   return false;
 }
 
-tripRoutes.get("/", anyRole, async (req, res) => {
+tripRoutes.get("/", staff, async (req, res) => {
   const raw = req.query.status;
   let statuses;
 

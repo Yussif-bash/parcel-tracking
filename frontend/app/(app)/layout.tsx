@@ -1,9 +1,11 @@
-import { LayoutDashboard, Package, Truck, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import { requireUser } from "@/lib/session";
 import { SignOutButton } from "./sign-out-button";
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { SidebarNavigation } from "@/components/layout/sidebar-navigation";
+import { MobileSidebar } from "@/components/layout/mobile-sidebar";
 
 const roleLabels = {
   ADMIN: "ADMIN",
@@ -19,72 +21,9 @@ export default async function AppLayout({
 }) {
   const user = await requireUser();
 
-  const navigation = [
-    {
-      label: "Dashboard",
-      href: "/",
-      icon: LayoutDashboard,
-    },
-    ...(user.role !== "DRIVER"
-      ? [
-          {
-            label: "Parcels",
-            href: "/parcels",
-            icon: Package,
-          },
-          {
-            label: "Trips",
-            href: "/trips",
-            icon: Truck,
-          },
-        ]
-      : []),
-  ];
-
   return (
     <div className="min-h-screen bg-fog-50 md:flex">
       {/* Desktop Sidebar */}
-      {/* <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ocean-800 text-fog-100 md:flex">
-        <div className="flex h-24 items-center border-b border-white/10 px-6">
-          <Link href="/" className="flex items-center gap-3">
-            <Send className="size-8 text-coral-500" />
-            <span className="text-2xl font-bold tracking-tight">SendTrack</span>
-          </Link>
-        </div>
-
-        <nav
-          aria-label="Main navigation"
-          className="flex-1 space-y-2 px-3 py-6"
-        >
-          {navigation.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                  index === 0
-                    ? "bg-ocean-600 text-white"
-                    : "text-fog-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon className="size-5" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="border-t border-white/10 p-5">
-          <p className="font-medium text-white">{user.name}</p>
-          <p className="mt-1 text-xs text-coral-400">{roleLabels[user.role]}</p>
-          <div className="mt-4">
-            <SignOutButton />
-          </div>
-        </div>
-      </aside> */}
-
       <aside className="relative isolate sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-hidden bg-ocean-800 text-fog-100 md:flex">
         {/* Header */}
         <div className="relative z-10 flex h-24 items-center border-b border-white/10 px-6">
@@ -95,34 +34,12 @@ export default async function AppLayout({
         </div>
 
         {/* Navigation */}
-        <nav
-          aria-label="Main navigation"
-          className="relative z-10 flex-1 space-y-2 px-3 py-6"
-        >
-          {navigation.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
-                  index === 0
-                    ? "bg-ocean-600 text-white"
-                    : "text-fog-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <Icon className="size-5" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <SidebarNavigation variant="desktop" user={user} />
 
         {/* Bottom illustration */}
         <div className="pointer-events-none absolute inset-x-0 bottom-20 z-0 h-64">
           <Image
-            src="/images/bus-on-road.jpg"
+            src="/images/hiace-on-the-road.jpg"
             alt=""
             fill
             priority
@@ -146,8 +63,23 @@ export default async function AppLayout({
       </aside>
 
       {/* Mobile Header */}
-      <div className="border-b border-ocean-700 bg-ocean-800 text-white md:hidden">
-        <div className="flex h-16 items-center justify-between px-4">
+      <div className="relative isolate overflow-hidden border-b border-ocean-700 bg-ocean-800/40 text-white md:hidden">
+        {/* Background illustration */}
+        <div className="pointer-events-none absolute inset-0 -z-10">
+          <Image
+            src="/images/hiace-on-the-road.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover object-[center_65%] opacity-30"
+          />
+
+          {/* Blend image into sidebar background */}
+          <div className="absolute inset-0 bg-gradient-to-r from-ocean-800 via-ocean-800/85 to-ocean-800/60" />
+          <div className="absolute inset-0 bg-gradient-to-b from-ocean-800/30 via-transparent to-ocean-800" />
+        </div>
+
+        <div className="relative z-10 flex h-16 items-center justify-between px-4">
           <Link href="/" className="flex items-center gap-2">
             <Send className="size-7 text-coral-500" />
             <span className="text-xl font-bold">SendTrack</span>
@@ -155,29 +87,9 @@ export default async function AppLayout({
 
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium">{user.name}</span>
-            <SignOutButton />
+            <MobileSidebar user={user} />
           </div>
         </div>
-
-        <nav
-          aria-label="Mobile navigation"
-          className="flex gap-2 overflow-x-auto px-3 pb-3"
-        >
-          {navigation.map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex shrink-0 items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm text-fog-100 hover:bg-white/20"
-              >
-                <Icon className="size-4" />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
       </div>
 
       {/* Main Content */}

@@ -24,135 +24,18 @@ import {
 import { DriverHome } from "./driver-home";
 import { LiveClock } from "@/components/dashboard/live-clock";
 import { RecentParcelsSection } from "@/components/parcels/recent-parcels";
-import { getAccraDateKey } from "@/lib/date-format";
+import {
+  getAccraDateKey,
+  getAccraFormattedDate,
+  greet,
+} from "@/lib/date-format";
 import { listTrips } from "@/lib/trips";
 import { TripStatusBadge } from "./trips/trip-status-badge";
 import { TripProgress } from "./trips/trips-progress";
 import Image from "next/image";
-
-function getAccraFormattedDate() {
-  return new Intl.DateTimeFormat("en-GH", {
-    timeZone: "Africa/Accra",
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  }).format(new Date());
-}
-
-function greet(): string {
-  const hours = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Africa/Accra",
-      hour: "2-digit",
-      hourCycle: "h23",
-    }).format(new Date()),
-  );
-
-  if (hours < 12) return "Morning";
-  if (hours < 17) return "Afternoon";
-  return "Evening";
-}
+import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 
 const currentDate = getAccraFormattedDate();
-
-async function DashboardStats({
-  parcelsPromise,
-}: {
-  parcelsPromise: Promise<Parcel[]>;
-}) {
-  const parcels = await parcelsPromise;
-  const today = getAccraDateKey(new Date());
-
-  const todayCount = parcels.filter(
-    (parcel) => getAccraDateKey(new Date(parcel.createdAt)) === today,
-  ).length;
-
-  const inTransitCount = parcels.filter(
-    (parcel) => parcel.status === "IN_TRANSIT",
-  ).length;
-
-  const awaitingCollectionCount = parcels.filter(
-    (parcel) => parcel.status === "ARRIVED",
-  ).length;
-
-  const stats = [
-    {
-      label: "Created Today",
-      count: todayCount,
-      description: "Registered today",
-      icon: Package,
-      bgIcon: CalendarDays,
-      iconStyle: "bg-fog-300 text-fog-600",
-      bgIconStyle: "text-fog-600",
-      background: "bg-fog-200",
-    },
-    {
-      label: "In Transit",
-      count: inTransitCount,
-      description: "Currently on the road",
-      icon: Truck,
-      bgIcon: Truck,
-      iconStyle: "bg-ocean-200 text-ocean-600",
-      bgIconStyle: "text-ocean-600",
-      background: "bg-ocean-300",
-    },
-    {
-      label: "Awaiting Collection",
-      count: awaitingCollectionCount,
-      description: "Arrived at destination",
-      bgIcon: Package,
-      icon: Check,
-      iconStyle: "bg-coral-200 text-white",
-      bgIconStyle: "text-coral-300",
-      background: "bg-coral-100",
-    },
-    {
-      label: "Total Parcels",
-      count: parcels.length,
-      description: "All registered parcels",
-      icon: Layers,
-      bgIcon: Layers,
-      iconStyle: "bg-fog-300 text-fog-600",
-      bgIconStyle: "text-fog-600",
-      background: "bg-fog-100",
-    },
-  ];
-
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {stats.map((stat) => {
-        const Icon = stat.icon;
-        const BgIcon = stat.bgIcon;
-
-        return (
-          <div
-            key={stat.label}
-            className={`relative overflow-hidden rounded-xl border border-black/5 ${stat.background} p-4 shadow-sm transition-shadow hover:shadow-md`}
-          >
-            <div className="relative z-10 flex gap-2">
-              <div className={`rounded-full p-1 ${stat.iconStyle} h-8 w-8`}>
-                <Icon className={`size-4,  `} />
-              </div>
-              <div className="flex flex-col items-center">
-                <p className="text-sm font-medium text-fog-700">{stat.label}</p>
-                <p className="text-3xl font-bold tracking-tight text-ocean-800">
-                  {stat.count.toLocaleString()}
-                </p>
-                <p className=" text-xs text-fog-600">{stat.description}</p>
-              </div>
-            </div>
-
-            <BgIcon
-              className={`pointer-events-none absolute right-1 top-20 size-12 -translate-y-1/2 ${stat.bgIconStyle} opacity-[0.4]`}
-              strokeWidth={2}
-            />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 async function ParcelSearchSection({
   parcelsPromise,
@@ -169,49 +52,74 @@ export default async function HomePage() {
   const firstName = user.name.split(" ")[0];
   const lastName = user.name.split(" ")[1];
   const parcelsPromise = listParcels();
-  const trips = await listTrips();
+  const filteredTrips =
+    user.role === "DRIVER"
+      ? []
+      : (await listTrips()).filter(
+          (trip) => trip.status === "PLANNED" || trip.status === "DEPARTED",
+        );
 
-  const filteredTrips = trips.filter(
-    (trip) => trip.status === "PLANNED" || trip.status === "DEPARTED",
-  );
   return (
     <>
-      <div className="mb-6 flex flex-col gap-4 px-2 py-1 shadow-sm sm:flex-row sm:items-center sm:justify-between rounded-sm">
-        <div>
+      <div className="mb-6 flex flex-col gap-4 rounded-xl px-2 py-1 sm:flex-row sm:items-center sm:justify-between">
+        {/* Greeting */}
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold text-ocean-800 sm:text-2xl">
             Good {greet()}, {firstName}
           </h1>
-
-          <p className="text-sm text-fog-700">
-            Here's what's happening with your parcels today.
-          </p>
+          {user.role === "DRIVER" ? (
+            <p className="mt-1 text-sm text-fog-600">
+              Here's your transport overview for today. Have a safe journey!
+            </p>
+          ) : (
+            <p className="text-sm text-fog-700">
+              Here's what's happening with your parcels today.
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-2">
-          <CalendarDays />
-          <div className="flex flex-col">
-            <p className="text-sm font-medium text-ocean-800">{currentDate}</p>
-            <p className="text-sm text-fog-700">Acrra, Ghana</p>
+        {/* Date, Time and Avatar */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          {/* Date */}
+          <div className="flex items-center gap-2">
+            <CalendarDays className="size-5 shrink-0 text-ocean-600" />
+
+            <div className="flex flex-col">
+              <p className="text-sm font-medium text-ocean-800">
+                {currentDate}
+              </p>
+              <p className="text-xs text-fog-700">Accra, Ghana</p>
+            </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <Clock />
-          <div className="flex flex-col">
-            <LiveClock />
-            <p>Accra time</p>
+          {/* Date divider */}
+          <div className="hidden h-9 w-px bg-fog-200 sm:block" />
+
+          {/* Time */}
+          <div className="flex items-center gap-2">
+            <Clock className="size-5 shrink-0 text-ocean-600" />
+
+            <div className="flex flex-col">
+              <LiveClock />
+              <p className="text-xs text-fog-700">Accra time</p>
+            </div>
           </div>
-        </div>
 
-        <div className="rounded-full bg-ocean-800 p-2 h-10 w-10">
-          <p className="text-fog-400 font-bold">
-            {firstName.charAt(0)}
-            {lastName.charAt(0)}
-          </p>
+          {/* Time divider */}
+          <div className="hidden h-9 w-px bg-fog-200 sm:block" />
+
+          {/* Avatar */}
+          <div className="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-full bg-ocean-800">
+            <p className="font-bold text-fog-100">
+              {firstName.charAt(0)}
+              {lastName.charAt(0)}
+            </p>
+          </div>
         </div>
       </div>
+
       {user.role === "DRIVER" ? (
-        <div className="mt-6">
+        <div className="mt-6 space-y-5">
           <DriverHome />
         </div>
       ) : (
@@ -232,7 +140,7 @@ export default async function HomePage() {
               </div>
             }
           >
-            <DashboardStats parcelsPromise={parcelsPromise} />
+            <DashboardStats parcels={parcelsPromise} />
           </Suspense>
 
           <div className="my-6 grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">

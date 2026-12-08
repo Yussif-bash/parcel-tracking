@@ -4,22 +4,29 @@ import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Props = { tripId: string; action: "depart" | "arrive"; parcelCount: number };
+type Props = {
+  tripId: string;
+  action: "depart" | "arrive";
+  parcelCount: number;
+};
 
-const parcels = (count: number) => `${count} ${count === 1 ? "parcel" : "parcels"}`;
+const parcels = (count: number) =>
+  `${count} ${count === 1 ? "parcel" : "parcels"}`;
 
 const copy = {
   depart: {
     start: "Depart",
     confirm: "Yes, depart",
     pending: "Departing…",
-    question: (count: number) => `Depart with ${parcels(count)}? This can't be undone.`,
+    question: (count: number) =>
+      `Depart with ${parcels(count)}? This can't be undone.`,
   },
   arrive: {
     start: "Arrived",
     confirm: "Yes, arrived",
     pending: "Saving…",
-    question: (count: number) => `Confirm you have arrived with ${parcels(count)}?`,
+    question: (count: number) =>
+      `Confirm you have arrived with ${parcels(count)}?`,
   },
 } as const;
 
@@ -35,7 +42,9 @@ export function TripActionButton({ tripId, action, parcelCount }: Props) {
     setError(null);
 
     try {
-      const response = await fetch(`/api/trips/${tripId}/${action}`, { method: "POST" });
+      const response = await fetch(`/api/trips/${tripId}/${action}`, {
+        method: "POST",
+      });
 
       if (response.status === 401) {
         router.push("/login");
@@ -53,7 +62,9 @@ export function TripActionButton({ tripId, action, parcelCount }: Props) {
       setError(body?.error ?? "Something went wrong. Please try again.");
       setConfirming(false);
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      setError(
+        "Could not reach the server. Check your connection and try again.",
+      );
     } finally {
       setPending(false);
     }
@@ -73,7 +84,9 @@ export function TripActionButton({ tripId, action, parcelCount }: Props) {
 
       {confirming ? (
         <div className="space-y-3 rounded-lg border border-ocean-600 bg-ocean-50 p-4">
-          <p className="text-sm font-medium text-ocean-800">{text.question(parcelCount)}</p>
+          <p className="text-sm font-medium text-ocean-800">
+            {text.question(parcelCount)}
+          </p>
           <div className="flex gap-2">
             <button
               type="button"
@@ -97,7 +110,7 @@ export function TripActionButton({ tripId, action, parcelCount }: Props) {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="h-14 w-full rounded-lg bg-coral-600 text-lg font-medium text-white hover:bg-coral-700"
+          className="h-10 w-full rounded-lg bg-coral-600 text-lg font-medium text-white hover:bg-coral-700"
         >
           {text.start}
         </button>
