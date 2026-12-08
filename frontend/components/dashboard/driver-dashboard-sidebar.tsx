@@ -12,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { TripProgress } from "@/app/(app)/trips/trips-progress";
+import { RegisterParcelForm } from "@/app/(app)/parcels/register-parcel-form";
 
 const stages = [
   { label: "Trip planned", status: "PLANNED" },
@@ -79,24 +80,17 @@ export function DriverDashboardSidebar({ trip }: { trip: Trip }) {
             className="group flex min-h-12 items-center justify-between rounded-lg border border-fog-200 bg-fog-50 px-3 py-3 text-sm font-medium text-ocean-900 transition-colors hover:border-ocean-300 hover:bg-ocean-50"
           >
             <span className="flex items-center gap-3">
-              <Package className="size-5 text-ocean-700" />
+              <ClipboardList className="size-5 text-ocean-700" />
               View My Parcels
             </span>
 
             <ArrowRight className="size-4 text-fog-400 transition-transform group-hover:translate-x-1" />
           </Link>
 
-          <Link
-            href="/parcels"
-            className="group flex min-h-12 items-center justify-between rounded-lg border border-fog-200 bg-fog-50 px-3 py-3 text-sm font-medium text-ocean-900 transition-colors hover:border-ocean-300 hover:bg-ocean-50"
-          >
-            <span className="flex items-center gap-3">
-              <ClipboardList className="size-5 text-ocean-700" />
-              Register a Parcel
-            </span>
-
-            <ArrowRight className="size-4 text-fog-400 transition-transform group-hover:translate-x-1" />
-          </Link>
+          <RegisterParcelForm
+            ownTrip={trip}
+            triggerClassName="group flex min-h-12 w-full items-center justify-between rounded-lg bg-coral-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-coral-700"
+          />
         </div>
       </section>
       {/* notifications */}

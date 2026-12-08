@@ -29,11 +29,12 @@ import {
   getAccraFormattedDate,
   greet,
 } from "@/lib/date-format";
-import { listTrips } from "@/lib/trips";
+import { listDrivers, listTrips } from "@/lib/trips";
 import { TripStatusBadge } from "./trips/trip-status-badge";
 import { TripProgress } from "./trips/trips-progress";
 import Image from "next/image";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
+import { RegisterParcelForm } from "./parcels/register-parcel-form";
 
 const currentDate = getAccraFormattedDate();
 
@@ -52,12 +53,19 @@ export default async function HomePage() {
   const firstName = user.name.split(" ")[0];
   const lastName = user.name.split(" ")[1];
   const parcelsPromise = listParcels();
-  const filteredTrips =
-    user.role === "DRIVER"
-      ? []
-      : (await listTrips()).filter(
-          (trip) => trip.status === "PLANNED" || trip.status === "DEPARTED",
-        );
+  const isDriver = user.role === "DRIVER";
+
+  const [filteredTrips, loadingTrips, drivers] = isDriver
+    ? [[], [], []]
+    : await Promise.all([
+        listTrips().then((trips) =>
+          trips.filter(
+            (trip) => trip.status === "PLANNED" || trip.status === "DEPARTED",
+          ),
+        ),
+        listTrips(["PLANNED"]),
+        listDrivers(),
+      ]);
 
   return (
     <>
@@ -174,16 +182,11 @@ export default async function HomePage() {
 
               {/* Actions */}
               <div className="mt-5 flex flex-1 flex-col gap-3">
-                <Link
-                  href="/parcels"
-                  className="group flex min-h-12 items-center justify-between rounded-lg bg-coral-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-coral-700"
-                >
-                  <span className="flex items-center gap-3">
-                    <Plus className="size-5" />
-                    Register a parcel
-                  </span>
-                  <ArrowUpRight className="size-4 opacity-70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </Link>
+                <RegisterParcelForm
+                  loadingTrips={loadingTrips}
+                  drivers={drivers}
+                  triggerClassName="group flex min-h-12 w-full items-center justify-between rounded-lg bg-coral-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-coral-700"
+                />
 
                 <Link
                   href="/trips"

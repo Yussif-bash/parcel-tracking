@@ -5,6 +5,7 @@ import { CurrentTripCard } from "@/components/dashboard/current-trip-card";
 import { DriverDashboardSidebar } from "@/components/dashboard/driver-dashboard-sidebar";
 import { TripParcelsTable } from "@/components/dashboard/driver-trip-parcels-table";
 import { Package } from "lucide-react";
+import { RegisterParcelForm } from "./parcels/register-parcel-form";
 
 export function DriverTripPanel({
   trip,
@@ -22,23 +23,23 @@ export function DriverTripPanel({
           <div className="min-w-0 space-y-5">
             <CurrentTripCard trip={trip} />
 
-            <div className="bg-ocean-100 rounded-md p-3 flex justify-between">
-              <div className="flex gap-3">
-                <div className="flex size-9 items-center justify-center rounded-full bg-ocean-200">
-                  <Package className="size-5 text-ocean-300" />
+            <div className="flex flex-col gap-4 rounded-lg bg-ocean-100 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ocean-200">
+                  <Package className="size-5 text-ocean-700" />
                 </div>
-                <div>
-                  <p className="text-sm font-semibold">
+
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-ocean-900">
                     Receive parcels while on this trip
                   </p>
-                  <p className="text-sm">
-                    Use the button to register parcels for this trip
+                  <p className="mt-1 text-sm leading-5 text-ocean-700">
+                    Register parcels to assign them to your current trip.
                   </p>
                 </div>
               </div>
-              <button className="bg-ocean-800 rounded-md p-2 text-white font-semibold">
-                Register Parcel
-              </button>
+
+              <RegisterParcelForm ownTrip={trip} />
             </div>
             {/* Parcels on this trip  */}
             <TripParcelsTable parcels={parcels} />

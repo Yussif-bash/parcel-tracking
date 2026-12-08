@@ -11,6 +11,13 @@ const statusStyles = {
   CANCELLED: "bg-coral-100 text-coral-700",
 };
 
+const statusLabel = {
+  PLANNED: "Loading",
+  DEPARTED: "On the road",
+  ARRIVED: "Arived",
+  CANCELLED: "Cancelled",
+};
+
 export function CurrentTripCard({ trip }: { trip: Trip }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-fog-200 bg-white shadow-sm">
@@ -27,7 +34,8 @@ export function CurrentTripCard({ trip }: { trip: Trip }) {
             <div>
               <h2 className="text-lg font-semibold">Your Current Trip</h2>
               <p className="text-sm text-ocean-100">
-                On the road to {trip.destination}
+                {trip.status === "PLANNED" ? "Loading" : "On the road"} to{" "}
+                {trip.destination}
               </p>
             </div>
           </div>
@@ -36,7 +44,7 @@ export function CurrentTripCard({ trip }: { trip: Trip }) {
             className={`rounded-full px-4 py-2 text-xs font-semibold ${statusStyles[trip.status]}`}
           >
             <span className="mr-2 inline-block size-2 rounded-full bg-current" />
-            {trip.status}
+            {statusLabel[trip.status]}
           </span>
         </div>
       </div>
@@ -46,7 +54,11 @@ export function CurrentTripCard({ trip }: { trip: Trip }) {
         {/* Vehicle image */}
         <div className="relative h-40 w-full shrink-0 overflow-hidden bg-fog-100 sm:h-auto sm:min-h-40 sm:w-50">
           <Image
-            src="/images/hiace-on-the-road.jpg"
+            src={
+              trip.status === "PLANNED"
+                ? "/images/bus-at-station.jpg"
+                : "/images/hiace-on-the-road.jpg"
+            }
             alt="Trip vehicle"
             fill
             sizes="(max-width: 640px) 100vw, 112px"
@@ -128,75 +140,6 @@ export function CurrentTripCard({ trip }: { trip: Trip }) {
           </div>
         </div>
       </div>
-
-      {/* Trip information */}
-      {/* <div className="grid grid-cols-1 mt-3 divide-fog-200 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="flex gap-2 p-2">
-          <MapPin className="size-6 shrink-0 text-ocean-700" />
-          <div className="min-w-0">
-            <p className="text-xs text-fog-500">Destination</p>
-            <p className="truncate font-semibold text-ocean-900">
-              {trip.destination}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex  gap-2 p-2">
-          <CarFront className="size-6 shrink-0 text-ocean-700" />
-          <div className="min-w-0">
-            <p className="text-xs text-fog-500">Vehicle</p>
-            <p className="truncate font-semibold text-ocean-900">
-              {trip.vehicleNumber}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex gap-2 p-2">
-          <Package className="size-6 shrink-0 text-ocean-700" />
-          <div>
-            <p className="text-xs text-fog-500">Parcels</p>
-            <p className="font-semibold text-ocean-900">{trip.parcelCount}</p>
-          </div>
-        </div>
-      </div> */}
-
-      {/* Trip progress and action */}
-      {/* <div className="flex flex-col mt-3 gap-5 p-2 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0 flex-1">
-          <TripProgress status={trip.status} />
-        </div>
-
-        <div className="w-full lg:w-52">
-          {trip.status === "PLANNED" && (
-            <TripActionButton
-              tripId={trip.id}
-              action="depart"
-              parcelCount={trip.parcelCount}
-            />
-          )}
-
-          {trip.status === "DEPARTED" && (
-            <TripActionButton
-              tripId={trip.id}
-              action="arrive"
-              parcelCount={trip.parcelCount}
-            />
-          )}
-
-          {trip.status === "ARRIVED" && (
-            <div className="flex h-12 items-center justify-center gap-2 rounded-lg bg-emerald-50 text-sm font-semibold text-emerald-700">
-              <Check className="size-5" />
-              Trip Completed
-            </div>
-          )}
-
-          {trip.status === "CANCELLED" && (
-            <div className="flex h-12 items-center justify-center rounded-lg bg-coral-50 text-sm font-semibold text-coral-700">
-              Trip Cancelled
-            </div>
-          )}
-        </div>
-      </div> */}
     </section>
   );
 }
