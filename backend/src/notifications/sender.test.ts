@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../db.ts";
 import { registerParcel } from "../parcels/register-parcels.ts";
 import { sendDueNotifications } from "./sender.ts";
+import { PermanentSendError } from "./provider.ts";
 
 const input = {
   senderName: "Ama Mensah",
@@ -127,5 +128,22 @@ describe("sendDueNotifications", () => {
     expect(spy).toHaveBeenCalledTimes(4);
     const bodies = spy.mock.calls.map((call) => JSON.stringify(call));
     expect(new Set(bodies).size).toBe(4);
+  });
+
+  it("gives up at once when the provider says retrying cannot help", async () => {
+    await registerParcel(input);
+    const { provider, spy } = fakeProvider(async () => {
+      throw new PermanentSendError("invalid number");
+    });
+
+    const result = await sendDueNotifications(provider);
+
+    expect(result).toEqual({ sent: 0, failed: 1, retrying: 0 });
+    expect(await theRow()).toMatchObject({
+      status: "FAILED",
+      attempts: 1,
+      last_error: "invalid number",
+    });
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

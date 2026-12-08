@@ -1,5 +1,5 @@
 import { pool } from "../db.ts";
-import type { SmsProvider } from "./provider.ts";
+import { PermanentSendError, type SmsProvider } from "./provider.ts";
 
 const MAX_ATTEMPS = 5;
 
@@ -58,8 +58,10 @@ export async function sendDueNotifications(
       result.sent += 1;
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
+      const giveUp =
+        error instanceof PermanentSendError || message.attempts >= MAX_ATTEMPS;
 
-      if (message.attempts >= MAX_ATTEMPS) {
+      if (giveUp) {
         await pool.query(
           "UPDATE notifications SET status = 'FAILED', last_error = $2 WHERE id = $1",
           [message.id, reason],
