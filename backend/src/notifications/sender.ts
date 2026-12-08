@@ -47,6 +47,7 @@ export async function sendDueNotifications(
       const { providerMessageId } = await provider.send({
         to: message.to_phone,
         body: message.body,
+        reference: message.id,
       });
       await pool.query(
         `UPDATE notifications
@@ -56,6 +57,7 @@ export async function sendDueNotifications(
         [message.id, providerMessageId],
       );
       result.sent += 1;
+      console.log("sent", result.sent);
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       const giveUp =
@@ -67,6 +69,7 @@ export async function sendDueNotifications(
           [message.id, reason],
         );
         result.failed += 1;
+        console.log("gave up", result.failed);
       } else {
         const wait = RETRY_MINUTES[message.attempts - 1] ?? 60;
         await pool.query(
@@ -76,6 +79,7 @@ export async function sendDueNotifications(
           [message.id, reason, wait],
         );
         result.retrying += 1;
+        console.log("retrying", result.retrying);
       }
     }
   }

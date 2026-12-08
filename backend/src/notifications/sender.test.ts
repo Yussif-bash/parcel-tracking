@@ -50,6 +50,7 @@ describe("sendDueNotifications", () => {
     expect(spy).toHaveBeenCalledWith({
       to: "+233201234567",
       body: expect.stringContaining("PT-"),
+      reference: expect.any(String),
     });
     expect(await theRow()).toMatchObject({
       status: "SENT",

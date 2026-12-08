@@ -2,6 +2,7 @@ export interface SmsProvider {
   send(message: {
     to: string;
     body: string;
+    reference?: string;
   }): Promise<{ providerMessageId: string }>;
 }
 

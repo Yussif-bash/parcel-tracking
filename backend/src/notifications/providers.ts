@@ -2,9 +2,24 @@ import { phoneSchema } from "../validation/phone.ts";
 import { onlyTo } from "./allowlist-provider.ts";
 import { consoleProvider } from "./console-provider.ts";
 import type { SmsProvider } from "./provider.ts";
+import { createSasuSyncProvider } from "./sasusync-provider.ts";
+
+function requireSetting(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value)
+    throw new Error(`${name} is not set. Add it to .env (see .env.example).`);
+  return value;
+}
 
 function chooseProvider(name: string): SmsProvider {
   if (name === "console") return consoleProvider;
+  if (name === "sasusync") {
+    return createSasuSyncProvider({
+      apiKey: requireSetting("SASUSYNC_API_KEY"),
+      sender: requireSetting("SMS_SENDER"),
+      sendUrl: requireSetting("SASUSYNC_SEND_URL"),
+    });
+  }
   throw new Error(
     `Unknown SMS_PROVIDER "${name}". Use "console" until a real provider is added.`,
   );

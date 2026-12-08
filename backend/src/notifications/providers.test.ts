@@ -40,4 +40,22 @@ describe("getSmsProvider", () => {
       provider.send({ to: "+233201234567", body: "Hi" }),
     ).rejects.toThrow(/SMS_ALLOWED_NUMBERS/);
   });
+
+  it("will not start the SasuSync provider without its settings", () => {
+    vi.stubEnv("SMS_PROVIDER", "sasusync");
+    vi.stubEnv("SMS_ALLOWED_NUMBERS", "");
+    vi.stubEnv("SASUSYNC_API_KEY", "");
+
+    expect(() => getSmsProvider()).toThrow(/SASUSYNC_API_KEY/);
+  });
+
+  it("builds the SasuSync provider when its settings are present", () => {
+    vi.stubEnv("SMS_PROVIDER", "sasusync");
+    vi.stubEnv("SMS_ALLOWED_NUMBERS", "");
+    vi.stubEnv("SASUSYNC_API_KEY", "key");
+    vi.stubEnv("SASUSYNC_SEND_URL", "https://sms.example.test/send");
+    vi.stubEnv("SMS_SENDER", "PROTOA");
+
+    expect(typeof getSmsProvider().send).toBe("function");
+  });
 });
