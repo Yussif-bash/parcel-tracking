@@ -11,7 +11,7 @@ type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 // Anything else (rate limits, server errors, key or balance problems) is worth another try later,
 // so a fixed key or a topped-up balance lets the waiting texts go out.
 
-const PERMANENT_STATUSES = new Set([400, 404, 422]);
+const PERMANENT_STATUSES = new Set([400, 403, 404, 409, 422]);
 
 export function createSasuSyncProvider(
   settings: SasuSyncSettings,
@@ -27,6 +27,7 @@ export function createSasuSyncProvider(
           headers: {
             "X-API-Key": settings.apiKey,
             "Content-Type": "application/json",
+            ...(reference ? { "Idempotency-Key": reference } : {}),
           },
           body: JSON.stringify({
             sender: settings.sender,

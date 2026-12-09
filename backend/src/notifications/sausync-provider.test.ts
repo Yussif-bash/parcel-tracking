@@ -48,6 +48,7 @@ describe("createSasuSyncProvider", () => {
     expect(init.headers).toEqual({
       "X-API-Key": "test-key",
       "Content-Type": "application/json",
+      "Idempotency-Key": "notification-1",
     });
     expect(JSON.parse(init.body as string)).toEqual({
       sender: "PROTOA",
@@ -69,17 +70,17 @@ describe("createSasuSyncProvider", () => {
     expect(result.providerMessageId).toBe("unknown");
   });
 
-  it("treats a bad request as a failure that retrying cannot fix", async () => {
-    const error = await failureOf(
-      sendWith(answer(422, { error: "invalid recipient" })),
-    );
-    expect(error).toBeInstanceOf(PermanentSendError);
-    expect(error.message).toContain("422");
+  it("treats a wrong request as a failure that retrying cannot fix", async () => {
+    for (const status of [400, 403, 404, 409, 422]) {
+      const error = await failureOf(sendWith(answer(status, { detail: "no" })));
+      expect(error).toBeInstanceOf(PermanentSendError);
+      expect(error.message).toContain(String(status));
+    }
   });
 
   it("treats server, rate-limit, key and balance problems as worth retrying", async () => {
-    for (const status of [401, 402, 403, 429, 500, 503]) {
-      const error = await failureOf(sendWith(answer(status, "no")));
+    for (const status of [401, 402, 429, 500, 503]) {
+      const error = await failureOf(sendWith(answer(status, { detail: "no" })));
       expect(error).not.toBeInstanceOf(PermanentSendError);
       expect(error.message).toContain(String(status));
     }
@@ -111,5 +112,17 @@ describe("createSasuSyncProvider", () => {
       sendWith(answer(402, { detail: "Not enough SMS credits" })),
     );
     expect(error.message).toContain("Not enough SMS credits");
+  });
+
+  it("sends no idempotency key when there is no reference", async () => {
+    const fetchFn = answer(200, { success: true, data: { task_id: "task-1" } });
+
+    await createSasuSyncProvider(settings, fetchFn).send({
+      to: "+233201234567",
+      body: "Hello",
+    });
+
+    const [, init] = fetchFn.mock.calls[0]!;
+    expect(init.headers).not.toHaveProperty("Idempotency-Key");
   });
 });
