@@ -189,6 +189,14 @@ export async function findCurrentTripForDriver(
   return row ? toTrip(row) : null;
 }
 
+export async function findTripsForDriver(driverId: string): Promise<Trip[]> {
+  const result = await pool.query<TripRow>(
+    `${TRIP_SELECT} WHERE t.driver_id = $1 ORDER BY t.created_at DESC`,
+    [driverId],
+  );
+  return result.rows.map(toTrip);
+}
+
 /** The vehicle a driver is loading right now, if any. */
 export async function findLoadingTripForDriver(
   driverId: string,

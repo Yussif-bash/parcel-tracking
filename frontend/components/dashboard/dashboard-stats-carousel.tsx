@@ -36,7 +36,7 @@ export function DashboardStatsCarousel({ stats }: { stats: DashboardStat[] }) {
         return (
           <div
             key={stat.label}
-            className={`relative min-h-[148px] w-[82%] min-w-[82%] snap-start overflow-hidden rounded-xl border border-black/5 p-4 shadow-sm transition-shadow hover:shadow-md sm:w-auto sm:min-w-0 ${stat.background}`}
+            className={`relative min-h-[148px] w-[82%] min-w-[48%] snap-start overflow-hidden rounded-xl border border-black/5 p-4 shadow-sm transition-shadow hover:shadow-md sm:w-auto sm:min-w-0 ${stat.background}`}
           >
             <div className="relative z-10 flex items-start gap-3">
               <div
@@ -52,12 +52,12 @@ export function DashboardStatsCarousel({ stats }: { stats: DashboardStat[] }) {
                   {stat.count.toLocaleString()}
                 </p>
 
-                <p className="mt-1 text-xs text-fog-600">{stat.description}</p>
+                <p className="mt-1 text-xs text-fog-800 ">{stat.description}</p>
               </div>
             </div>
 
             <BgIcon
-              className={`pointer-events-none absolute right-2 bottom-2 size-14 ${stat.bgIconStyle} opacity-40`}
+              className={`pointer-events-none absolute right-2 bottom-2 size-14 ${stat.bgIconStyle} opacity-20`}
               strokeWidth={2}
             />
           </div>

@@ -17,8 +17,6 @@ export function DriverTripPanel({
   return (
     <>
       <div className="space-y-5">
-        <DashboardStats parcels={parcels} />
-
         <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_296px]">
           <div className="min-w-0 space-y-5">
             <CurrentTripCard trip={trip} />
@@ -41,6 +39,8 @@ export function DriverTripPanel({
 
               <RegisterParcelForm ownTrip={trip} />
             </div>
+
+            <DashboardStats parcels={parcels} />
             {/* Parcels on this trip  */}
             <TripParcelsTable parcels={parcels} />
           </div>

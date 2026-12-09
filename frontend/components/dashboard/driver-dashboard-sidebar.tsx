@@ -3,9 +3,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   Bell,
-  BellIcon,
   CarFront,
-  Check,
   ClipboardList,
   Clock,
   Package,

@@ -46,16 +46,17 @@ export function createSasuSyncProvider(
       const data = parseJson(text);
 
       if (!response.ok) {
-        const message = `SasuSync answered ${response.status}: ${text.slice(0, 300)}`;
+        const reason =
+          typeof data?.detail === "string" ? data.detail : text.slice(0, 300);
+        const message = `SasuSync answered ${response.status}: ${reason}`;
         throw PERMANENT_STATUSES.has(response.status)
           ? new PermanentSendError(message)
           : new Error(message);
       }
 
       if (data?.success === false) {
-        throw new Error(
-          `SasuSync did not accept the text: ${text.slice(0, 300)}`,
-        );
+        const reason = data.detail ?? data.message ?? text.slice(0, 300);
+        throw new Error(`SasuSync did not accept the text: ${reason}`);
       }
 
       const taskId = data?.task_id ?? data?.data?.task_id;

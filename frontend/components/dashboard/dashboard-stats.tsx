@@ -1,6 +1,5 @@
 import { getAccraDateKey } from "@/lib/date-format";
 import type { Parcel } from "@/lib/parcels";
-import { CalendarDays, Check, Layers, Package, Truck } from "lucide-react";
 import { DashboardStatsCarousel } from "./dashboard-stats-carousel";
 
 export async function DashboardStats({

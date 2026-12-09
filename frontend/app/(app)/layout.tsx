@@ -80,15 +80,15 @@ export default async function AppLayout({
         </div>
 
         <div className="relative z-10 flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Send className="size-7 text-coral-500" />
-            <span className="text-xl font-bold">SendTrack</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium">{user.name}</span>
+          <div className="flex items-center gap-1">
             <MobileSidebar user={user} />
+            <Link href="/" className="flex items-center gap-2">
+              <Send className="size-7 text-coral-500" />
+              <span className="text-xl font-bold">SendTrack</span>
+            </Link>
           </div>
+
+          <span className="text-sm font-medium">{user.name}</span>
         </div>
       </div>
 

@@ -17,9 +17,9 @@ import {
   listTrips,
   unassignParcel,
   AlreadyLoadingError,
+  findTripsForDriver,
 } from "./trip-repository.ts";
 import { assignParcelsSchema, createTripSchema } from "./trip-schema.ts";
-import { getTripParcels } from "./trip-repository.ts";
 
 export const tripRoutes = Router();
 
@@ -109,7 +109,11 @@ tripRoutes.get("/mine", requireRole("DRIVER"), async (req, res) => {
   res.json(await findCurrentTripForDriver(req.user!.id));
 });
 
-tripRoutes.get("/:id", staff, async (req, res) => {
+tripRoutes.get("/mine/history", requireRole("DRIVER"), async (req, res) => {
+  res.json(await findTripsForDriver(req.user!.id));
+});
+
+tripRoutes.get("/:id", anyRole, async (req, res) => {
   const id = idFrom(req.params.id);
   const trip = id ? await getTripDetails(id) : null;
 

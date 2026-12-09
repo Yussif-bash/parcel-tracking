@@ -299,3 +299,102 @@ describe("a driver starting to load", () => {
     expect(response.status).toBe(409);
   });
 });
+
+describe("GET /trips/mine/history", () => {
+  it("requires a login", async () => {
+    const response = await call("GET", "/trips/mine/history");
+
+    expect(response.status).toBe(401);
+  });
+
+  it("is only accessible to drivers", async () => {
+    const response = await call("GET", "/trips/mine/history", cashier);
+
+    expect(response.status).toBe(403);
+  });
+
+  it("returns an empty array when the driver has no trip history", async () => {
+    const response = await call("GET", "/trips/mine/history", driver.cookie);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([]);
+  });
+
+  it("returns all trips belonging to the authenticated driver", async () => {
+    const first = await newTrip(driver.userId);
+
+    // Depart the first trip before creating another one.
+    await call("POST", `/trips/${first.id}/depart`, cashier);
+
+    const second = await newTrip(driver.userId);
+
+    // Complete the second trip to verify history includes different statuses.
+    await call("POST", `/trips/${second.id}/depart`, cashier);
+    await call("POST", `/trips/${second.id}/arrive`, driver.cookie);
+
+    const response = await call("GET", "/trips/mine/history", driver.cookie);
+
+    expect(response.status).toBe(200);
+
+    const trips = await response.json();
+
+    expect(trips).toHaveLength(2);
+    expect(trips.map((trip: { id: string }) => trip.id)).toEqual(
+      expect.arrayContaining([first.id, second.id]),
+    );
+
+    expect(
+      trips.every(
+        (trip: { driverId: string }) => trip.driverId === driver.userId,
+      ),
+    ).toBe(true);
+  });
+
+  it("does not return trips belonging to other drivers", async () => {
+    const ownTrip = await newTrip(driver.userId);
+
+    const otherDriver = await loginAs("DRIVER");
+    const otherTrip = await newTrip(otherDriver.userId);
+
+    const response = await call("GET", "/trips/mine/history", driver.cookie);
+
+    expect(response.status).toBe(200);
+
+    const trips = await response.json();
+
+    expect(trips).toHaveLength(1);
+    expect(trips[0].id).toBe(ownTrip.id);
+    expect(trips[0].id).not.toBe(otherTrip.id);
+    expect(trips[0].driverId).toBe(driver.userId);
+  });
+
+  it("returns trips ordered by newest creation date first", async () => {
+    const olderTrip = await newTrip(driver.userId);
+
+    // Depart the older trip so the driver can create another.
+    await call("POST", `/trips/${olderTrip.id}/depart`, cashier);
+
+    const newerTrip = await newTrip(driver.userId);
+
+    await pool.query(
+      `UPDATE trips
+     SET created_at = CASE
+       WHEN id = $1 THEN NOW() - INTERVAL '2 days'
+       WHEN id = $2 THEN NOW()
+     END
+     WHERE id IN ($1, $2)`,
+      [olderTrip.id, newerTrip.id],
+    );
+
+    const response = await call("GET", "/trips/mine/history", driver.cookie);
+
+    expect(response.status).toBe(200);
+
+    const trips = await response.json();
+
+    expect(trips.map((trip: { id: string }) => trip.id)).toEqual([
+      newerTrip.id,
+      olderTrip.id,
+    ]);
+  });
+});

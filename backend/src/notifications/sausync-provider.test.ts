@@ -105,4 +105,11 @@ describe("createSasuSyncProvider", () => {
     expect(error).not.toBeInstanceOf(PermanentSendError);
     expect(error.message).toContain("no credit");
   });
+
+  it("reports the provider's detail text when it gives one", async () => {
+    const error = await failureOf(
+      sendWith(answer(402, { detail: "Not enough SMS credits" })),
+    );
+    expect(error.message).toContain("Not enough SMS credits");
+  });
 });

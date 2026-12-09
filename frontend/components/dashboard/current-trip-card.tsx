@@ -1,5 +1,5 @@
 import type { Trip } from "@/lib/trips";
-import { CarFront, Check, Circle, MapPin, Package, Truck } from "lucide-react";
+import { CarFront, Check, MapPin, Package } from "lucide-react";
 import { TripActionButton } from "@/app/(app)/trip-action-button";
 import { TripProgress } from "@/app/(app)/trips/trips-progress";
 import Image from "next/image";

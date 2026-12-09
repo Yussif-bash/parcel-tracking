@@ -5,11 +5,8 @@ import { requireUser } from "@/lib/session";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
-  Plus,
   Package,
   CalendarDays,
-  Truck,
-  Check,
   Clock,
   CarFront,
   List,
@@ -17,18 +14,13 @@ import {
   Zap,
   ArrowRight,
   ArrowUpRight,
-  Layers,
   MapPin,
   BellIcon,
 } from "lucide-react";
 import { DriverHome } from "./driver-home";
 import { LiveClock } from "@/components/dashboard/live-clock";
 import { RecentParcelsSection } from "@/components/parcels/recent-parcels";
-import {
-  getAccraDateKey,
-  getAccraFormattedDate,
-  greet,
-} from "@/lib/date-format";
+import { getAccraFormattedDate, greet } from "@/lib/date-format";
 import { listDrivers, listTrips } from "@/lib/trips";
 import { TripStatusBadge } from "./trips/trip-status-badge";
 import { TripProgress } from "./trips/trips-progress";
@@ -87,7 +79,7 @@ export default async function HomePage() {
         </div>
 
         {/* Date, Time and Avatar */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 bg-fog-100 p-1 rounded-sm">
           {/* Date */}
           <div className="flex items-center gap-2">
             <CalendarDays className="size-5 shrink-0 text-ocean-600" />
@@ -101,7 +93,7 @@ export default async function HomePage() {
           </div>
 
           {/* Date divider */}
-          <div className="hidden h-9 w-px bg-fog-200 sm:block" />
+          <div className="h-9 w-px bg-fog-300 sm:block" />
 
           {/* Time */}
           <div className="flex items-center gap-2">

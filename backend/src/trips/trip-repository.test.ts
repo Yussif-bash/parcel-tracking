@@ -16,6 +16,7 @@ import {
   listTrips,
   unassignParcel,
   AlreadyLoadingError,
+  findTripsForDriver,
 } from "./trip-repository.ts";
 
 let driverId: string;
@@ -339,5 +340,95 @@ describe("texts queued by departing and arriving", () => {
     await expect(departTrip(trip.id)).rejects.toThrow(TripStateError);
 
     expect(await eventsFor(parcel.id)).toEqual(["DEPARTED"]);
+  });
+});
+
+describe("findTripsForDriver", () => {
+  it("returns an empty array when the driver has no trips", async () => {
+    const trips = await findTripsForDriver(driverId);
+
+    expect(trips).toEqual([]);
+  });
+
+  it("returns all trips belonging to the specified driver", async () => {
+    const first = await createTrip(tripInput());
+    await departTrip(first.id);
+
+    const second = await createTrip({
+      ...tripInput(),
+      destination: "Kumasi",
+    });
+    await departTrip(second.id);
+    await arriveTrip(second.id);
+
+    const third = await createTrip({
+      ...tripInput(),
+      destination: "Tamale",
+    });
+
+    const trips = await findTripsForDriver(driverId);
+
+    expect(trips).toHaveLength(3);
+    expect(trips.map((trip) => trip.id)).toEqual(
+      expect.arrayContaining([first.id, second.id, third.id]),
+    );
+
+    expect(trips.map((trip) => trip.status)).toEqual(
+      expect.arrayContaining(["PLANNED", "DEPARTED", "ARRIVED"]),
+    );
+  });
+
+  it("does not return trips belonging to another driver", async () => {
+    const otherDriver = await createUser(
+      {
+        name: "Other Driver",
+        phone: "+233200000003",
+        role: "DRIVER",
+      },
+      "hash-value",
+    );
+
+    const ownTrip = await createTrip(tripInput());
+
+    const otherTrip = await createTrip({
+      ...tripInput(),
+      driverId: otherDriver.id,
+      destination: "Kumasi",
+    });
+
+    const trips = await findTripsForDriver(driverId);
+
+    expect(trips).toHaveLength(1);
+    expect(trips[0]!.id).toBe(ownTrip.id);
+    expect(trips[0]!.id).not.toBe(otherTrip.id);
+    expect(trips[0]!.driverId).toBe(driverId);
+  });
+  it("returns trips ordered by newest creation date first", async () => {
+    const olderTrip = await createTrip({
+      ...tripInput(),
+      destination: "Accra",
+    });
+
+    // A driver cannot have two PLANNED trips simultaneously.
+    await departTrip(olderTrip.id);
+
+    const newerTrip = await createTrip({
+      ...tripInput(),
+      destination: "Kumasi",
+    });
+
+    await pool.query(
+      `UPDATE trips
+     SET created_at = CASE
+       WHEN id = $1 THEN NOW() - INTERVAL '2 days'
+       WHEN id = $2 THEN NOW()
+     END
+     WHERE id IN ($1, $2)`,
+      [olderTrip.id, newerTrip.id],
+    );
+
+    const trips = await findTripsForDriver(driverId);
+
+    expect(trips.map((trip) => trip.id)).toEqual([newerTrip.id, olderTrip.id]);
   });
 });
