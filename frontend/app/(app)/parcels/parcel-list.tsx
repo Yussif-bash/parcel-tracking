@@ -91,11 +91,13 @@ export function ParcelList({
                     {parcel.trackingCode}
                   </p>
 
-                  <span
+                  <p
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${status.className}`}
                   >
                     {status.label}
-                  </span>
+                  </p>
+
+                  {action && <div className="shrink-0">{action(parcel)}</div>}
                 </div>
 
                 <div className="mt-1 flex items-center justify-between gap-2">
@@ -117,8 +119,6 @@ export function ParcelList({
                   </p>
                 </div>
               </div>
-
-              {action && <div className="shrink-0">{action(parcel)}</div>}
             </li>
           );
         })}

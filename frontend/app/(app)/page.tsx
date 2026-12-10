@@ -27,6 +27,7 @@ import { TripProgress } from "./trips/trips-progress";
 import Image from "next/image";
 import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { RegisterParcelForm } from "./parcels/register-parcel-form";
+import { CreateTripAction } from "@/components/dashboard/create-trip-action";
 
 const currentDate = getAccraFormattedDate();
 
@@ -180,16 +181,7 @@ export default async function HomePage() {
                   triggerClassName="group flex min-h-12 w-full items-center justify-between rounded-lg bg-coral-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-coral-700"
                 />
 
-                <Link
-                  href="/trips"
-                  className="group flex min-h-12 items-center justify-between rounded-lg border border-fog-200 px-4 py-3 text-sm font-medium text-ocean-800 transition-colors hover:border-ocean-600 hover:bg-fog-50"
-                >
-                  <span className="flex items-center gap-3">
-                    <CarFront className="size-5 text-ocean-700" />
-                    Create a trip
-                  </span>
-                  <ArrowUpRight className="size-4 text-fog-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                </Link>
+                <CreateTripAction drivers={drivers} />
 
                 <Link
                   href="/parcels"
@@ -203,12 +195,12 @@ export default async function HomePage() {
                 </Link>
 
                 <Link
-                  href="/staff"
+                  href="/trips"
                   className="group flex min-h-12 items-center justify-between rounded-lg border border-fog-200 px-4 py-3 text-sm font-medium text-ocean-800 transition-colors hover:border-ocean-600 hover:bg-fog-50"
                 >
                   <span className="flex items-center gap-3">
                     <Users2 className="size-5 text-ocean-700" />
-                    Manage staff
+                    View all trips
                   </span>
                   <ArrowUpRight className="size-4 text-fog-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Link>

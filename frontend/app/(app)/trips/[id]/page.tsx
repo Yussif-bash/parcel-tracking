@@ -144,7 +144,7 @@ export default async function TripPage({
         <div className="rounded-xl border border-fog-200 bg-white p-4 sm:p-5">
           <div className="grid gap-5 sm:grid-cols-3">
             <div className="flex items-start gap-3">
-              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-ocean-50 text-ocean-600">
+              <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-ocean-200 text-ocean-800">
                 <Package className="size-4" />
               </div>
               <div className="min-w-0">
@@ -161,8 +161,8 @@ export default async function TripPage({
               <div
                 className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
                   trip.departedAt
-                    ? "bg-ocean-50 text-ocean-600"
-                    : "bg-fog-100 text-fog-400"
+                    ? "bg-ocean-200 text-ocean-600"
+                    : "bg-fog-100 text-fog-600"
                 }`}
               >
                 <BusFront className="size-4" />
@@ -181,8 +181,8 @@ export default async function TripPage({
               <div
                 className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full ${
                   trip.arrivedAt
-                    ? "bg-ocean-50 text-ocean-600"
-                    : "bg-fog-100 text-fog-400"
+                    ? "bg-ocean-200 text-ocean-800"
+                    : "bg-fog-100 text-fog-600"
                 }`}
               >
                 <CheckCircle2 className="size-4" />

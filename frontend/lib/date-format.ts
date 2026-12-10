@@ -10,7 +10,7 @@ export function getAccraDateKey(date: Date) {
 export function getAccraFormattedDate() {
   return new Intl.DateTimeFormat("en-GH", {
     timeZone: "Africa/Accra",
-    weekday: "long",
+    weekday: "short",
     day: "2-digit",
     month: "long",
     year: "numeric",

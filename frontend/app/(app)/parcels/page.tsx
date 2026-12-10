@@ -1,7 +1,6 @@
-import { redirect } from "next/navigation";
 import { listParcels } from "@/lib/parcels";
 import { requireUser } from "@/lib/session";
-import { listDrivers, listTrips } from "@/lib/trips";
+import { getMyTrip, listDrivers, listTrips } from "@/lib/trips";
 import { ParcelList } from "./parcel-list";
 import { RegisterParcelForm } from "./register-parcel-form";
 import { Suspense } from "react";
@@ -10,12 +9,13 @@ import { PackagePlus } from "lucide-react";
 
 export default async function ParcelsPage() {
   const user = await requireUser();
-  if (user.role === "DRIVER") redirect("/");
+  const isDriver = user.role === "DRIVER";
 
-  const [parcels, loadingTrips, drivers] = await Promise.all([
+  const [parcels, loadingTrips, drivers, ownTrip] = await Promise.all([
     listParcels(),
-    listTrips(["PLANNED"]),
-    listDrivers(),
+    isDriver ? Promise.resolve([]) : listTrips(["PLANNED"]),
+    isDriver ? Promise.resolve([]) : listDrivers(),
+    isDriver ? getMyTrip() : Promise.resolve(null),
   ]);
 
   return (
@@ -33,24 +33,32 @@ export default async function ParcelsPage() {
 
             <div>
               <h1 className="text-xl font-semibold text-ocean-900 sm:text-2xl">
-                Manage your parcels
+                {isDriver ? "My parcels" : "Manage your parcels"}
               </h1>
               <p className="mt-1 max-w-lg text-sm leading-6 text-ocean-700">
-                Register new parcels, assign them to loading vehicles, and keep
-                track of your station's parcel records.
+                {isDriver
+                  ? "View and keep track of parcels assigned to your trips."
+                  : "Register new parcels, assign them to loading vehicles, and keep track of your station's parcel records."}
               </p>
             </div>
           </div>
 
           <div className="shrink-0">
-            <RegisterParcelForm loadingTrips={loadingTrips} drivers={drivers} />
+            {isDriver ? (
+              ownTrip && <RegisterParcelForm ownTrip={ownTrip} />
+            ) : (
+              <RegisterParcelForm
+                loadingTrips={loadingTrips}
+                drivers={drivers}
+              />
+            )}
           </div>
         </div>
       </section>
 
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-medium text-ocean-800">
-          Recent parcels
+          {isDriver ? "Your parcels" : "Recent parcels"}
         </h2>
 
         <Suspense fallback={<ParcelListSkeleton count={parcels.length} />}>
