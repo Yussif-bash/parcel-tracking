@@ -32,6 +32,8 @@ const validParcel = {
   senderPhone: "0241234567",
   receiverName: "Kojo Boateng",
   receiverPhone: "0201234567",
+  price: "25.00",
+  whoPays: "SENDER",
   description: "Box of books",
 };
 
@@ -218,5 +220,44 @@ describe("as a driver", () => {
     expect(
       seen.map((parcel: { receiverName: string }) => parcel.receiverName),
     ).toEqual(["Mine"]);
+  });
+});
+
+describe("delivery fee", () => {
+  it("stores the fee in pesewas and records the sender paying now", async () => {
+    const response = await post({
+      ...validParcel,
+      price: "25.50",
+      whoPays: "SENDER",
+    });
+
+    expect(response.status).toBe(201);
+    const parcel = await response.json();
+    expect(parcel.pricePesewas).toBe(2550);
+    expect(parcel.paymentStatus).toBe("PAID");
+    expect(parcel.paidBy).not.toBeNull();
+  });
+
+  it("leaves it unpaid when the receiver pays later", async () => {
+    const response = await post({ ...validParcel, whoPays: "RECEIVER" });
+
+    const parcel = await response.json();
+    expect(parcel.paymentStatus).toBe("UNPAID");
+    expect(parcel.paidBy).toBeNull();
+    expect(parcel.paidAt).toBeNull();
+  });
+
+  it("returns 400 naming the fee fields when they are missing", async () => {
+    const withoutFee: Record<string, unknown> = { ...validParcel };
+    delete withoutFee.price;
+    delete withoutFee.whoPays;
+
+    const response = await post(withoutFee);
+
+    expect(response.status).toBe(400);
+    const fields = (await response.json()).details.map(
+      (detail: { field: string }) => detail.field,
+    );
+    expect(fields).toEqual(expect.arrayContaining(["price", "whoPays"]));
   });
 });

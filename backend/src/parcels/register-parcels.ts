@@ -11,6 +11,7 @@ import {
   isTrackingCodeClash,
   type Parcel,
   type ParcelRow,
+  type ParcelFee,
 } from "./parcel-repository.ts";
 
 import type { CreateParcelInput } from "./parcel-schema.ts";
@@ -24,6 +25,7 @@ export async function registerParcel(
   input: CreateParcelInput,
   tripId?: string,
   registeredBy?: string,
+  fee?: ParcelFee,
 ): Promise<Parcel> {
   for (let attempt = 1; attempt <= MAX_LIMIT; attempt++) {
     const client = await pool.connect();
@@ -32,7 +34,7 @@ export async function registerParcel(
       await client.query("BEGIN");
       const inserted = await client.query<ParcelRow>(
         INSERT_PARCEL_SQL,
-        insertParcelsValues(input, registeredBy),
+        insertParcelsValues(input, registeredBy, fee),
       );
       const row = inserted.rows[0]!;
       if (tripId) await addParcelsToTrip(client, tripId, [row.id]);

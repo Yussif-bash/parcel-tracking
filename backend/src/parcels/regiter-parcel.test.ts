@@ -132,4 +132,33 @@ describe("registerParcel", () => {
     expect(parcel.tripId).toBeNull();
     expect(await notificationsFor(parcel.id)).toHaveLength(1);
   });
+
+  it("records a fee paid by the sender at registration, with who and when", async () => {
+    const cashier = await createUser(
+      { name: "Ama Cashier", phone: "+233200000005", role: "CASHIER" },
+      "hash-value",
+    );
+
+    const parcel = await registerParcel(input, undefined, cashier.id, {
+      pricePesewas: 2500,
+      paymentStatus: "PAID",
+    });
+
+    expect(parcel.pricePesewas).toBe(2500);
+    expect(parcel.paymentStatus).toBe("PAID");
+    expect(parcel.paidBy).toBe(cashier.id);
+    expect(parcel.paidAt).toBeInstanceOf(Date);
+  });
+
+  it("leaves a fee that the receiver will pay as unpaid, with nobody recorded as paying", async () => {
+    const parcel = await registerParcel(input, undefined, undefined, {
+      pricePesewas: 2500,
+      paymentStatus: "UNPAID",
+    });
+
+    expect(parcel.pricePesewas).toBe(2500);
+    expect(parcel.paymentStatus).toBe("UNPAID");
+    expect(parcel.paidBy).toBeNull();
+    expect(parcel.paidAt).toBeNull();
+  });
 });

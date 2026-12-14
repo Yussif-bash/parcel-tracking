@@ -5,11 +5,7 @@ import {
   findLoadingTripForDriver,
 } from "../trips/trip-repository.ts";
 import { sendValidationError } from "../validation/send-validation-error.ts";
-import {
-  createParcel,
-  listParcels,
-  listParcelsForDriver,
-} from "./parcel-repository.ts";
+import { listParcels, listParcelsForDriver } from "./parcel-repository.ts";
 import { registerParcelSchema } from "./parcel-schema.ts";
 import { registerParcel } from "./register-parcels.ts";
 
@@ -34,7 +30,16 @@ parcelRoutes.post("/", async (request, response) => {
     return;
   }
 
-  const { tripId: requestedTripId, ...parcelInput } = result.data;
+  const {
+    tripId: requestedTripId,
+    price,
+    whoPays,
+    ...parcelInput
+  } = result.data;
+  const fee = {
+    pricePesewas: price,
+    paymentStatus: whoPays === "SENDER" ? "PAID" : "UNPAID",
+  } as const;
   let tripId = requestedTripId;
 
   // A driver's parcels always go on their own loading vehicle, whichever one the request names.
@@ -56,7 +61,7 @@ parcelRoutes.post("/", async (request, response) => {
   }
 
   try {
-    const parcel = await registerParcel(parcelInput, tripId, user.id);
+    const parcel = await registerParcel(parcelInput, tripId, user.id, fee);
     response.status(201).json(parcel);
   } catch (error) {
     if (error instanceof TripNotFondError || error instanceof TripStateError) {
