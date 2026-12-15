@@ -6,16 +6,19 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   firstMessagePerField,
   inputClass,
+  optionClass,
   type FieldErrors,
 } from "@/lib/forms";
 import type { Driver, Trip } from "@/lib/trips";
 import { NewTripDialog } from "./new-trip-dialog";
 import { NO_VEHICLE, TripPicker } from "./trip-picker";
+import { formatCedis } from "@/lib/money";
 
 type Registered = {
   trackingCode: string;
   receiverName: string;
   vehicle: string | null;
+  fee: string;
 };
 
 type Props = {
@@ -30,6 +33,19 @@ const fields = [
   { name: "senderPhone", label: "Sender Phone", type: "tel" },
   { name: "receiverName", label: "Receiver Name", type: "text" },
   { name: "receiverPhone", label: "Receiver Phone", type: "tel" },
+] as const;
+
+const payOptions = [
+  {
+    value: "SENDER",
+    label: "Sender Pays",
+    hint: "Fee is received by the cashier at the counter",
+  },
+  {
+    value: "RECEIVER",
+    label: "Receiver pays",
+    hint: "Collected on delivery or at the parcel office",
+  },
 ] as const;
 
 export function RegisterParcelForm({
@@ -110,6 +126,7 @@ export function RegisterParcelForm({
           vehicle: chosenTrip
             ? `${chosenTrip.destination} · ${chosenTrip.vehicleNumber}`
             : null,
+          fee: `${formatCedis(parcel.pricePesewas)}, ${parcel.paymentStatus === "PAID" ? "paid by the sender" : "to be paid by the receiver"}`,
         });
 
         form.reset();
@@ -158,6 +175,8 @@ export function RegisterParcelForm({
           <p className="font-mono text-2xl font-medium tracking-wider text-ocean-800">
             {registered.trackingCode}
           </p>
+
+          <p className="mt-1 text-sm text-fog-700">Fee {registered.fee}</p>
 
           <p className="mt-1 text-sm text-ocean-800">
             Write this code on the receipt.
@@ -314,6 +333,61 @@ export function RegisterParcelForm({
               </p>
             )}
           </div>
+
+          <div>
+            <label
+              htmlFor="price"
+              className="block text-sm font-medium text-fog-700"
+            >
+              Delivery fee (GH₵)
+            </label>
+            <input
+              id="price"
+              name="price"
+              type="text"
+              inputMode="decimal"
+              placeholder="25.00"
+              aria-invalid={fieldErrors.price ? true : undefined}
+              aria-describedby={fieldErrors.price ? "price-error" : undefined}
+              className={`${inputClass} h-10 md:max-w-48`}
+            />
+            {fieldErrors.price && (
+              <p id="price-error" className="mt-1 text-xs text-coral-700">
+                {fieldErrors.price}
+              </p>
+            )}
+          </div>
+
+          <fieldset
+            aria-describedby={fieldErrors.whoPays ? "whoPays-error" : undefined}
+          >
+            <legend className="text-sm font-medium text-fog-700">
+              Who pays the delivery fee?
+            </legend>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {payOptions.map((option) => (
+                <label key={option.value} className={optionClass}>
+                  <input
+                    type="radio"
+                    name="whoPays"
+                    value={option.value}
+                    className="mt-1 accent-ocean-600"
+                  />
+                  <span>
+                    <span className="block font-medium">{option.label}</span>
+                    <span className="block text-sm text-fog-600">
+                      {option.hint}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {fieldErrors.whoPays && (
+              <p id="whoPays-error" className="mt-2 text-xs text-coral-700">
+                {fieldErrors.whoPays}
+              </p>
+            )}
+          </fieldset>
 
           <button
             type="submit"

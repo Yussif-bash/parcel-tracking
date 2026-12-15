@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Parcel, ParcelStatus } from "@/lib/parcels";
 import { CalendarDays, Package, Phone, UserRound } from "lucide-react";
+import { formatCedis } from "@/lib/money";
 
 const statusStyles: Record<ParcelStatus, { label: string; className: string }> =
   {
@@ -91,6 +92,19 @@ export function ParcelList({
                     {parcel.trackingCode}
                   </p>
 
+                  <p className="text-xs text-ocean-700 bg-fog-50 p-1 rounded-md">
+                    {formatCedis(parcel.pricePesewas)}
+                  </p>
+
+                  <p
+                    className={
+                      parcel.paymentStatus === "PAID"
+                        ? " font-medium text-ocean-600 text-xs"
+                        : "font-medium text-white text-xs bg-coral-500 rounded-sm p-1"
+                    }
+                  >
+                    {parcel.paymentStatus === "PAID" ? "Paid" : "Unpaid"}
+                  </p>
                   <p
                     className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${status.className}`}
                   >

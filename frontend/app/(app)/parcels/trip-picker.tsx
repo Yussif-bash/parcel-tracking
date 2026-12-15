@@ -1,5 +1,6 @@
 "use client";
 
+import { optionClass } from "@/lib/forms";
 import type { Trip } from "@/lib/trips";
 
 export const NO_VEHICLE = "none";
@@ -12,16 +13,22 @@ type Props = {
   error?: string;
 };
 
-const optionClass =
-  "flex cursor-pointer items-start gap-3 rounded-lg border border-fog-300 bg-white p-3 has-[:checked]:border-ocean-600 has-[:checked]:bg-ocean-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ocean-600/30";
-
-export function TripPicker({ trips, selected, onSelect, onAddTrip, error }: Props) {
+export function TripPicker({
+  trips,
+  selected,
+  onSelect,
+  onAddTrip,
+  error,
+}: Props) {
   if (trips.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-fog-300 bg-fog-50 p-4">
-        <p className="text-sm font-medium text-ocean-800">No vehicle is loading</p>
+        <p className="text-sm font-medium text-ocean-800">
+          No vehicle is loading
+        </p>
         <p className="mt-1 text-sm text-ocean-500">
-          Create a trip to put this parcel on a vehicle, or register it now and add it later.
+          Create a trip to put this parcel on a vehicle, or register it now and
+          add it later.
         </p>
         <button
           type="button"
@@ -36,7 +43,9 @@ export function TripPicker({ trips, selected, onSelect, onAddTrip, error }: Prop
 
   return (
     <fieldset aria-describedby={error ? "vehicle-error" : undefined}>
-      <legend className="text-base font-medium text-ocean-800">Loading Vehicles</legend>
+      <legend className="text-base font-medium text-ocean-800">
+        Loading Vehicles
+      </legend>
 
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         {trips.map((trip) => (
@@ -50,12 +59,15 @@ export function TripPicker({ trips, selected, onSelect, onAddTrip, error }: Prop
               className="mt-1 accent-ocean-600"
             />
             <span>
-              <span className="block font-medium text-ocean-800">{trip.destination}</span>
+              <span className="block font-medium text-ocean-800">
+                {trip.destination}
+              </span>
               <span className="block text-sm text-ocean-500">
                 {trip.vehicleNumber} · {trip.driverName}
               </span>
               <span className="block text-xs text-ocean-500">
-                {trip.parcelCount} {trip.parcelCount === 1 ? "parcel" : "parcels"} so far
+                {trip.parcelCount}{" "}
+                {trip.parcelCount === 1 ? "parcel" : "parcels"} so far
               </span>
             </span>
           </label>
@@ -71,8 +83,12 @@ export function TripPicker({ trips, selected, onSelect, onAddTrip, error }: Prop
             className="mt-1 accent-ocean-600"
           />
           <span>
-            <span className="block font-medium text-ocean-500">No vehicle yet</span>
-            <span className="block text-sm text-ocean-500">Add it to a vehicle later</span>
+            <span className="block font-medium text-ocean-500">
+              No vehicle yet
+            </span>
+            <span className="block text-sm text-ocean-500">
+              Add it to a vehicle later
+            </span>
           </span>
         </label>
       </div>
