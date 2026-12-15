@@ -7,9 +7,8 @@ import {
 } from "../parcels/parcel-repository.ts";
 import type { CreateTripInput } from "./trip-schema.ts";
 import { stationName } from "../config.ts";
-import { arrivedMessage, departedMessage } from "../notifications/messages.ts";
+import { departedMessage } from "../notifications/messages.ts";
 import { enqueueNotification } from "../notifications/notification-repository.ts";
-import { text } from "node:stream/consumers";
 
 export type TripStatus = "PLANNED" | "DEPARTED" | "ARRIVED" | "CANCELLED";
 
@@ -47,10 +46,12 @@ interface Step {
   from: TripStatus;
   to: TripStatus;
   stamp: "departed_at" | "arrived_at";
-  parcelFrom: "REGISTERED" | "IN_TRANSIT";
-  parcelTo: "IN_TRANSIT" | "ARRIVED";
-  event: "DEPARTED" | "ARRIVED";
   wrongState: string;
+  /**
+   * Departing sends the parcels on their way. Arriving does not touch them: a parcel arrives only
+   * when the receiving cashier confirms it is physically there.
+   */
+  parcelsDepart: boolean;
 }
 
 function toTrip(row: TripRow): Trip {
@@ -278,7 +279,10 @@ async function advanceTrip(tripId: string, step: Step): Promise<void> {
 
   try {
     await client.query("BEGIN");
-    const moved = await client.query(
+    const moved = await client.query<{
+      destination: string;
+      vehicle_number: string;
+    }>(
       `UPDATE trips SET status = $2, ${step.stamp} = now() 
        WHERE id = $1 AND status = $3
        RETURNING destination, vehicle_number`,
@@ -295,32 +299,31 @@ async function advanceTrip(tripId: string, step: Step): Promise<void> {
       throw new TripStateError(step.wrongState);
     }
 
-    const parcels = await client.query<{
-      id: string;
-      tracking_code: string;
-      receiver_phone: string;
-    }>(
-      `UPDATE parcels SET status = $2 WHERE trip_id = $1 AND status = $3
-       RETURNING id, tracking_code, receiver_phone`,
-      [tripId, step.parcelTo, step.parcelFrom],
-    );
+    if (step.parcelsDepart) {
+      const parcels = await client.query<{
+        id: string;
+        tracking_code: string;
+        receiver_phone: string;
+      }>(
+        `UPDATE parcels SET status = 'IN_TRANSIT'
+        WHERE trip_id = $1 AND status = 'REGISTERED'
+        RETURNING id, tracking_code, receiver_phone`,
+        [tripId],
+      );
 
-    for (const parcel of parcels.rows) {
-      const text = {
-        trackingCode: parcel.tracking_code,
-        destination: trip.destination,
-        vehicleNumber: trip.vehicle_number,
-      };
-
-      await enqueueNotification(client, {
-        parcelId: parcel.id,
-        event: step.event,
-        toPhone: parcel.receiver_phone,
-        body:
-          step.event === "DEPARTED"
-            ? departedMessage({ station: stationName, ...text })
-            : arrivedMessage(text),
-      });
+      for (const parcel of parcels.rows) {
+        await enqueueNotification(client, {
+          parcelId: parcel.id,
+          event: "DEPARTED",
+          toPhone: parcel.receiver_phone,
+          body: departedMessage({
+            station: stationName,
+            trackingCode: parcel.tracking_code,
+            destination: trip.destination,
+            vehicleNumber: trip.vehicle_number,
+          }),
+        });
+      }
     }
 
     await client.query("COMMIT");
@@ -337,9 +340,7 @@ export function departTrip(tripId: string): Promise<void> {
     from: "PLANNED",
     to: "DEPARTED",
     stamp: "departed_at",
-    parcelFrom: "REGISTERED",
-    parcelTo: "IN_TRANSIT",
-    event: "DEPARTED",
+    parcelsDepart: true,
     wrongState: "Only a trip that has not left yet can depart",
   });
 }
@@ -349,9 +350,7 @@ export function arriveTrip(tripId: string): Promise<void> {
     from: "DEPARTED",
     to: "ARRIVED",
     stamp: "arrived_at",
-    parcelFrom: "IN_TRANSIT",
-    parcelTo: "ARRIVED",
-    event: "ARRIVED",
+    parcelsDepart: false,
     wrongState: "Only a trip that is on the road can arrive",
   });
 }

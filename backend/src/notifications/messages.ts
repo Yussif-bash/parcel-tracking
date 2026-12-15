@@ -23,12 +23,3 @@ export function departedMessage(message: {
     `${shorten(message.destination)} on ${shorten(message.vehicleNumber)}. We will text you when it arrives.`
   );
 }
-export function arrivedMessage(message: {
-  destination: string;
-  trackingCode: string;
-}): string {
-  return (
-    `Your parcel ${message.trackingCode} has arrived at ${shorten(message.destination)}. ` +
-    `Please bring your tracking code and vehicle number to collect it.`
-  );
-}

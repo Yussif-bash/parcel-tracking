@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  arrivedMessage,
-  registeredMessage,
-  departedMessage,
-  shorten,
-} from "./messages.ts";
+import { registeredMessage, departedMessage, shorten } from "./messages.ts";
 
 describe("shorten", () => {
   it("keeps short text and cuts long text with a full stop", () => {
@@ -39,14 +34,6 @@ describe("messages", () => {
     );
   });
 
-  it("arrived text names the destination", () => {
-    expect(
-      arrivedMessage({ trackingCode: "PT-K7M2X9", destination: "Accra" }),
-    ).toBe(
-      "Your parcel PT-K7M2X9 has arrived at Accra. Please bring your tracking code and vehicle number to collect it.",
-    );
-  });
-
   it("every message fits one 160-character text, even with the longest names", () => {
     const long = "x".repeat(60);
     const code = "PT-K7M2X9";
@@ -62,9 +49,6 @@ describe("messages", () => {
         destination: long,
         vehicleNumber: long,
       }).length,
-    ).toBeLessThanOrEqual(160);
-    expect(
-      arrivedMessage({ trackingCode: code, destination: long }).length,
     ).toBeLessThanOrEqual(160);
   });
 });

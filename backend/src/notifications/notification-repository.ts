@@ -1,6 +1,10 @@
 import type { PoolClient } from "pg";
 
-export type NotificationEvent = "REGISTERED" | "DEPARTED" | "ARRIVED";
+export type NotificationEvent =
+  | "REGISTERED"
+  | "DEPARTED"
+  | "APPROACHING"
+  | "READY_FOR_COLLECTION";
 
 /**
  * Adds a message to the outbox. Takes a connection that is already inside a transaction, so the

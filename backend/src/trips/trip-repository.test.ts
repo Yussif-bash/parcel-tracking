@@ -213,11 +213,10 @@ describe("departTrip and arriveTrip", () => {
     expect(await parcelStatus(waiting.id)).toBe("REGISTERED");
   });
 
-  it("ariving moves the trip and its parcels together", async () => {
+  it("arriving moves the trip but leaves its parcels in transit", async () => {
     const trip = await createTrip(tripInput());
     const parcel = await createParcel(parcelInput);
     await assignParcels(trip.id, [parcel.id]);
-
     await departTrip(trip.id);
 
     await arriveTrip(trip.id);
@@ -225,7 +224,7 @@ describe("departTrip and arriveTrip", () => {
     const details = await getTripDetails(trip.id);
     expect(details?.status).toBe("ARRIVED");
     expect(details?.arrivedAt).toBeInstanceOf(Date);
-    expect(await parcelStatus(parcel.id)).toBe("ARRIVED");
+    expect(await parcelStatus(parcel.id)).toBe("IN_TRANSIT");
   });
 
   it("cannot depart twice or arrive before departing", async () => {
@@ -320,7 +319,7 @@ describe("texts queued by departing and arriving", () => {
     expect(message.rows[0]!.body).toContain("GR-1234-22");
   });
 
-  it("queues an arrived text when the trip arrives", async () => {
+  it("queues no text when the trip arrives: only the receiving cashier can confirm a parcel is there", async () => {
     const trip = await createTrip(tripInput());
     const parcel = await createParcel(parcelInput);
     await assignParcels(trip.id, [parcel.id]);
@@ -328,7 +327,7 @@ describe("texts queued by departing and arriving", () => {
     await departTrip(trip.id);
     await arriveTrip(trip.id);
 
-    expect(await eventsFor(parcel.id)).toEqual(["ARRIVED", "DEPARTED"]);
+    expect(await eventsFor(parcel.id)).toEqual(["DEPARTED"]);
   });
 
   it("queues nothing extra when a second departure is refused", async () => {
